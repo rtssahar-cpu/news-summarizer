@@ -64,6 +64,9 @@ max-returns = 6
 
 [tool.pytest.ini_options]
 python_files = ["test_*.py", "*_tests.py"]
+# 総合テスト（実DB）は既定では実行しない。実行するときは `pytest -m integration`（後から指定した -m が優先される）
+addopts = ["-m", "not integration"]
+markers = ["integration: 実DB（Postgres）を使う総合テスト。TEST_DATABASE_URL が必要"]
 
 [tool.mypy]
 python_version = "3.12"
