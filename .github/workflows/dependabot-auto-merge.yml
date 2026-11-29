@@ -1,0 +1,38 @@
+name: Dependabot Auto Merge
+
+# Dependabot の minor / patch の更新 PR に自動マージを予約する。
+# 実際のマージは Ruleset の必須チェックがすべて成功してから GitHub が行う（失敗したら PR は開いたまま残る）
+# GITHUB_TOKEN でマージすると main への push でワークフローが起動せずデプロイされないため、GitHub App のトークンを使う
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  enable-auto-merge:
+    name: Enable auto-merge for Dependabot
+    runs-on: ubuntu-latest
+    if: github.actor == 'dependabot[bot]'
+    steps:
+      # グループ PR の update-type は、含まれる更新のうち一番大きい種類になる
+      # （github-actions グループにメジャー更新が混ざれば semver-major になり対象外）
+      - uses: dependabot/fetch-metadata@v3
+        id: metadata
+
+      - uses: actions/create-github-app-token@v3
+        id: app-token
+        if: >-
+          steps.metadata.outputs.update-type == 'version-update:semver-minor' ||
+          steps.metadata.outputs.update-type == 'version-update:semver-patch'
+        with:
+          client-id: ${{ secrets.AUTO_MERGE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTO_MERGE_APP_PRIVATE_KEY }}
+
+      - name: Enable auto-merge (rebase)
+        if: steps.app-token.outcome == 'success'
+        run: gh pr merge --auto --rebase "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
