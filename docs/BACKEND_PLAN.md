@@ -100,7 +100,7 @@ uv run pytest --cov    # カバレッジ 80% 未満は失敗
    - ✅ 5-10. ACA Jobsへのデプロイ（Jobの作成・`DATABASE_URL`/`ANTHROPIC_API_KEY` のシークレット登録・
      `deploy-backend.yml` でのJobのイメージ更新・本番（Neon）での初回実行。2026-11-18に初回実行し、Neonに40件保存）。Jobの設定は下記
      「ACA Jobsのデプロイ方針（ステップ5-10）」、Terraformのルールと作業の進捗は `docs/INFRA_PLAN.md` 参照
-6. ⬜ APIエンドポイント（フロントエンド向けに、その日の要約一覧を返す。ACA上のAPIをフロントエンドから呼ぶ）
+6. ✅ APIエンドポイント（フロントエンド向けに、その日の要約一覧を返す。ACA上のAPIをフロントエンドから呼ぶ）
    方針は下記「APIエンドポイントの方針（ステップ6）」参照
    - ✅ 6-1. use_cases: 一覧表示用の読み出しモデル `SummarizedArticle` と、読み出し用のポート `ArticleSummaryReader`
      （Protocol。`article_summary_reader.py` の `list_summarized_between`。`feat/phase1-article-summary-reader`）
@@ -112,8 +112,9 @@ uv run pytest --cov    # カバレッジ 80% 未満は失敗
    - ✅ 6-4. controller: FastAPIのルーター（`articles_controller.py` の `build_articles_router`）・レスポンススキーマ
      （`article_schemas.py`）と、`ApplicationError` をHTTPレスポンスに変換する例外ハンドラー（`error_handlers.py` の
      `register_error_handlers`）。`feat/phase1-articles-api`
-   - ⬜ 6-5. frameworks: `asgi.py` でのSession・ユースケースの組み立て
-   - ⬜ 6-6. 本ドキュメントの更新（実装状況・注意点）
+   - ✅ 6-5. frameworks: `asgi.py` でのSession・ユースケースの組み立て（`provide_summarized_article_lister` と、
+     `create_app(app_version, provide_lister)` での例外ハンドラー・ルーターの登録。`feat/phase1-articles-api-wiring`）
+   - ✅ 6-6. 本ドキュメントの更新（実装状況・注意点。ローカルでの動作確認の結果は「APIエンドポイントの方針」参照）
 
 ### データソースに関する注意点（防衛省）
 
@@ -457,6 +458,13 @@ RSSでお知らせ一覧を取得→PDFテキスト抽出、という経路で�
 - **ルーターへのユースケースの注入:** `build_articles_router` は、リクエストごとに `SummarizedArticleLister` を `yield` する
   ジェネレーター関数（FastAPIの依存関数）を受け取る。`yield` の後でSessionを閉じられるようにするため。Sessionの生成と
   ユースケースの組み立ては `asgi.py` が担う（ステップ6-5）
+- **アプリの組み立て（`asgi.py`）:** `provide_summarized_article_lister` がリクエストごとに `SessionLocal()` を開き、
+  `with` を抜けるとき（応答の後）に閉じる。`create_app` はこの依存関数を引数で受け取り、テストではDBを使わない関数に差し替える
+- **ローカルでの動作確認（2026-11-28、`docker compose` の `db` / `backend`）:** `GET /articles?date=2026-10-28` で34件が
+  発表日の新しい順に返り、`date=2026-1028` は422、`date` 省略時は今日（JST）の日付・空の一覧が返った。`db` を止めると
+  `ArticleStorageError` がERRORログに出て、500・`{"detail": "..."}` の固定の文言が返った
+  - `published_at` / `summarized_at` はDBの値のままUTC（`Z`）で返る（上記の例の `+09:00` とは表記が異なるが同じ時刻の形式）。
+    日本時間での表示はフロントエンドで変換する
 
 ### カテゴリ分類（`app/entities/category.py`）
 
