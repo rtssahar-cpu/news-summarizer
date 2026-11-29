@@ -28,10 +28,33 @@ uv run pytest --cov    # カバレッジ 80% 未満は失敗
 - Ruff のルール（複雑度・セキュリティ等）は `backend/pyproject.toml` を参照。`# noqa` での回避は最終手段とし、理由をコメントに書く
 - Ruff のバージョンは `backend/uv.lock` で一元管理（pre-commit も uv 経由で同じ Ruff を使う）
 
+## 総合テスト（実DB。`backend/tests/integration/`）
+
+DBへの保存・読み出し（`SqlAlchemyArticleRepository` / `SqlAlchemyArticleSummaryReader`）を実際のPostgresで確認する
+（F-3。2026-11-29にユーザーと合意）。単体テストはSessionをモックにしているため、SQLや一意制約の動きはここで確認する。
+
+- `integration` マーカーを付けたテストは、普段の `pytest`（`pytest --cov`）では実行しない（`pyproject.toml` の `addopts`）
+- 接続先は `TEST_DATABASE_URL` で指定する。未設定、またはDB名が `_test` で終わらない場合は失敗する
+  （テストのたびに `TRUNCATE` するため、開発用のDBを誤って消さないようにしている）
+- テストの前に毎回 `articles`・`summaries` を `TRUNCATE` する（リポジトリが内部で `commit()` するため、ロールバックでは消せない）
+- Claude のAPIは呼ばない（APIキー不要）。マイグレーションは `alembic upgrade head` のみ確認し、`downgrade` は確認しない
+- ローカルでの実行（`docker compose` の `db` の中にテスト用DBを作る。作成は最初の1回だけ）:
+
+  ```bash
+  docker compose up -d db
+  docker compose exec db sh -c 'createdb -U "$POSTGRES_USER" newssummarizer_test'
+  cd backend
+  export TEST_DATABASE_URL="postgresql+psycopg://newssummarizer:newssummarizer@localhost:5432/newssummarizer_test"
+  DATABASE_URL="$TEST_DATABASE_URL" uv run alembic upgrade head
+  uv run pytest -m integration
+  ```
+
 ## CI/CD（`.github/workflows/`）
 
 - `backend-ci.yml`: 毎回起動し、変更がなければジョブをスキップする。**ジョブの `name` は Ruleset の必須チェック名と一致させているため変更しない**
-- main への push で backend が変わっていれば、テスト・スモークテスト成功後に `deploy-backend.yml` が呼ばれ、ghcr.io にイメージを push した上で Azure Container Apps へデプロイされる（OIDC認証、シークレット不要）
+- 総合テストのジョブ（`integration-test`）は `services` で `postgres:16-alpine` を起動し、`dev-deps` のイメージに `backend/` を
+  差し込んで `alembic upgrade head` → `pytest -m integration` を実行する（`test` のイメージだとlint・単体テストが二重になるため）
+- main への push で backend が変わっていれば、テスト・スモークテスト・総合テストの成功後に `deploy-backend.yml` が呼ばれ、ghcr.io にイメージを push した上で Azure Container Apps へデプロイされる（OIDC認証、シークレット不要）
 - デプロイ後に本番の `/health` の `version` がコミット SHA と一致するか確認する
 - インフラ（Container App の作成・シークレット・レプリカ数）は CI の管理外。ワークフローではイメージ更新のみ行う
   （インフラは Terraform で管理し、手動で apply する。`docs/INFRA_PLAN.md` 参照）
@@ -344,7 +367,7 @@ RSSでお知らせ一覧を取得→PDFテキスト抽出、という経路で�
   - `SQLAlchemyError` は `ArticleStorageError` に変換する。保存失敗時はロールバックしてから送出するため、同じSessionを使い続けられる
   - CIのテスト環境にはPostgresがなく、`ARRAY` 型のためSQLiteでも代用できないので、単体テストはSessionをモック
     （`create_autospec(Session)`）にしている。実DBでの動作（保存・重複URLでの `IntegrityError` の変換）はローカルの
-    `docker compose up -d db` ＋ `alembic upgrade head` で確認済み
+    `docker compose up -d db` ＋ `alembic upgrade head` で確認済み。2026-11-29からは総合テスト（実DB）でもCIで確認している
 - **記事1件の処理（`ArticleProcessor`）:** `ArticleAnalyzer` と `ArticleRepository` を注入し、`process()` で処理結果を
   `ArticleOutcome`（`saved`・`already_stored`・`analysis_failed`）として返す。ソース別の件数の集計（ステップ5-4）に使う
   - `ArticleOutcome` は `Category` と同じく `StrEnum` にしている（集計結果のログ・将来のAPIで値をそのまま文字列として出せるため）
@@ -441,7 +464,7 @@ RSSでお知らせ一覧を取得→PDFテキスト抽出、という経路で�
 - **読み出しの実装（`SqlAlchemyArticleSummaryReader`）:** 記事と要約は `contains_eager` で1回のクエリで読み出す（記事ごとの
   追加クエリを避けるため）。発表日が同じ記事は `id` の降順で並べ、順序を一定にする。単体テストはSessionをモックにしており、
   実DBでの動作はローカルの `db` コンテナで確認済み（2026-10-27 15:26 UTC〜に要約した34件が、JSTの2026-10-28の範囲で
-  発表日の新しい順に返り、該当なしの期間は空のタプルになった）
+  発表日の新しい順に返り、該当なしの期間は空のタプルになった）。2026-11-29からは総合テスト（実DB）でもCIで確認している
 - **レスポンスの形:** 日付付きで包み、フィールド名はsnake_case（2026-11-25にユーザーと合意）。`date` は一覧の対象日（JST）で、
   `date` を省略した場合もどの日の一覧かをフロントエンドが分かるようにするため。後から項目を足しても既存の読み取りが壊れない
   ```json
