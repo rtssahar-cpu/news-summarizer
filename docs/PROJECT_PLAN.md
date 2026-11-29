@@ -1,7 +1,7 @@
 # プロジェクト全体 計画・方針
 
 news-summarizer全体（バックエンド・フロントエンド・開発基盤）にまたがるロードマップと方針をまとめたもの。
-バックエンドの実装方針は `docs/BACKEND_PLAN.md`、インフラ（Terraform）は `docs/INFRA_PLAN.md` を参照。
+バックエンドの実装方針は `docs/BACKEND_PLAN.md`、フロントエンドは `docs/FRONTEND_PLAN.md`、インフラ（Terraform）は `docs/INFRA_PLAN.md` を参照。
 
 ## 外部サービス
 
@@ -35,6 +35,7 @@ news-summarizer全体（バックエンド・フロントエンド・開発基�
 | F-3 | 総合テスト（バックエンド＋実DB）をCIに追加 | フロントエンドの前 |
 | F-4 | 継続的コード品質管理プラットフォーム（SonarQube Cloud等） | フロントエンドの画面が1〜2個できてから |
 | F-5 | ミューテーションテスト | 最後 |
+| F-6 | 秘密情報の漏えい対策（Gitleaks・GitHub Secret Scanning） | 別セッションで導入予定 |
 
 - **F-1 自動マージ:** リポジトリ設定の「Allow auto-merge」を有効にし（2026-11-29に有効化済み）、Dependabotの PR に
   `gh pr merge --auto --rebase` を実行するワークフロー（`.github/workflows/dependabot-auto-merge.yml`）を追加した。
@@ -54,7 +55,8 @@ news-summarizer全体（バックエンド・フロントエンド・開発基�
   - バックエンドの更新が自動マージされると、そのまま本番へ自動デプロイされる。デプロイ後のスモークテストがあるため許容する
 - **F-2 フロントエンドの静的解析:** Biomeを継続する（ESLint＋Prettierより設定が少なく速いため）。現状は `biome lint` のみで
   フォーマットをCIで強制していないため、`biome ci`（lint・フォーマット・importの整列をまとめてチェック）に切り替える。
-  型情報を使うルール（`await` し忘れの検出等）が必要になった場合はESLintを検討する
+  型情報を使うルール（`await` し忘れの検出等）が必要になった場合はESLintを検討する。
+  ルールセットと進捗は `docs/FRONTEND_PLAN.md` を参照
 - **F-3 総合テスト:** CIでPostgresを起動し、Alembicのマイグレーションの後、`SqlAlchemyArticleRepository` /
   `SqlAlchemyArticleSummaryReader` を実DBでテストする（現状の単体テストはSessionをモックにしており、実DBでの確認は手作業）。
   フロントエンドからバックエンドまで通すE2Eテスト（Playwright等）は、画面ができてから別に検討する
@@ -63,3 +65,6 @@ news-summarizer全体（バックエンド・フロントエンド・開発基�
 - **F-5 ミューテーションテスト:** バックエンドはmutmut、フロントエンドはStrykerが候補。カバレッジ（99%台）は高いため、
   行は通っているが確認（assert）が甘いテストを見つけるのに使う。時間がかかるため PR ごとではなく週1回か手動で実行する。
   フロントエンドは先にテストの仕組み（Vitest等）が必要
+- **F-6 秘密情報の漏えい対策:** コミット前にGitleaks（`.pre-commit-config.yaml` に追加）、push時にGitHubの Secret Scanning と
+  push protection（公開リポジトリのため無料）で、APIキーなどのコミットを止める。2026-11-29時点ではどちらも未導入
+  （Secret Scanningはリポジトリ設定で無効）。Biomeの `noSecrets` は誤検知が多いため使わず、こちらで対応する
