@@ -31,7 +31,7 @@ news-summarizer全体（バックエンド・フロントエンド・開発基�
 | # | 内容 | 時期 |
 |---|---|---|
 | F-1 | Dependabotのminor・patchの自動マージ（🔄実装済み・動作確認待ち） | フロントエンドの前（今） |
-| F-2 | フロントエンドの静的解析の強化 | フロントエンドの前（画面を書く前） |
+| F-2 | フロントエンドの静的解析の強化（✅完了） | フロントエンドの前（画面を書く前） |
 | F-3 | 総合テスト（バックエンド＋実DB）をCIに追加 | フロントエンドの前 |
 | F-4 | 継続的コード品質管理プラットフォーム（SonarQube Cloud等） | フロントエンドの画面が1〜2個できてから |
 | F-5 | ミューテーションテスト | 最後 |
@@ -53,9 +53,9 @@ news-summarizer全体（バックエンド・フロントエンド・開発基�
     グループ）のため、更新の種類で絞る条件が必要。`dependabot/fetch-metadata` の `update-type`（グループ PR では含まれる
     更新のうち一番大きい種類）が `semver-minor` か `semver-patch` のときだけ自動マージを予約する
   - バックエンドの更新が自動マージされると、そのまま本番へ自動デプロイされる。デプロイ後のスモークテストがあるため許容する
-- **F-2 フロントエンドの静的解析:** Biomeを継続する（ESLint＋Prettierより設定が少なく速いため）。現状は `biome lint` のみで
-  フォーマットをCIで強制していないため、`biome ci`（lint・フォーマット・importの整列をまとめてチェック）に切り替える。
-  型情報を使うルール（`await` し忘れの検出等）が必要になった場合はESLintを検討する。
+- **F-2 フロントエンドの静的解析:** Biomeを継続する（ESLint＋Prettierより設定が少なく速いため）。`biome lint` から
+  `biome ci --error-on-warnings`（lint・フォーマット・importの整列をまとめてチェック）に切り替え、ルールと層ごとの
+  importの禁止を追加した（2026-11-29）。`await` し忘れの検出はBiomeの `noFloatingPromises` で行う。
   ルールセットと進捗は `docs/FRONTEND_PLAN.md` を参照
 - **F-3 総合テスト:** CIでPostgresを起動し、Alembicのマイグレーションの後、`SqlAlchemyArticleRepository` /
   `SqlAlchemyArticleSummaryReader` を実DBでテストする（現状の単体テストはSessionをモックにしており、実DBでの確認は手作業）。
