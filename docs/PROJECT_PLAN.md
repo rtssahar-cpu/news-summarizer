@@ -15,7 +15,7 @@ news-summarizer全体（バックエンド・フロントエンド・開発基�
 - C. フロントエンド⇔バックエンドの疎通設計（CORS等）— ⬜未着手
 - D. CI/CD — ✅完了（バックエンドのみ。フロントエンドのAzure Static Web Appsへのデプロイ設定は未着手）
 - E. 認証・アクセス制御 — ⬜未着手（本格運用前に最低限のアクセス制限を検討すること）
-- F. 開発基盤・品質管理の強化 — ⬜未着手（下記「開発基盤・品質管理の強化の方針」参照）
+- F. 開発基盤・品質管理の強化 — 🔄進行中（F-1の実装済み・動作確認待ち。下記「開発基盤・品質管理の強化の方針」参照）
 
 ## 今後の進め方（2026-11-29にユーザーと合意）
 
@@ -30,16 +30,27 @@ news-summarizer全体（バックエンド・フロントエンド・開発基�
 
 | # | 内容 | 時期 |
 |---|---|---|
-| F-1 | Dependabotのminor・patchの自動マージ | フロントエンドの前（今） |
+| F-1 | Dependabotのminor・patchの自動マージ（🔄実装済み・動作確認待ち） | フロントエンドの前（今） |
 | F-2 | フロントエンドの静的解析の強化 | フロントエンドの前（画面を書く前） |
 | F-3 | 総合テスト（バックエンド＋実DB）をCIに追加 | フロントエンドの前 |
 | F-4 | 継続的コード品質管理プラットフォーム（SonarQube Cloud等） | フロントエンドの画面が1〜2個できてから |
 | F-5 | ミューテーションテスト | 最後 |
 
-- **F-1 自動マージ:** リポジトリ設定の「Allow auto-merge」を有効にし（2026-11-29時点で無効）、Dependabotの PR に
-  `gh pr merge --auto --rebase` を実行するワークフローを追加する。Rulesetの必須チェックが通ったものだけがマージされる
+- **F-1 自動マージ:** リポジトリ設定の「Allow auto-merge」を有効にし（2026-11-29に有効化済み）、Dependabotの PR に
+  `gh pr merge --auto --rebase` を実行するワークフロー（`.github/workflows/dependabot-auto-merge.yml`）を追加した。
+  Rulesetの必須チェックが通ったものだけがマージされる（Rulesetのbypassは空のため、Appでも飛ばせない）
+  - マージにはGitHub App（`actions/create-github-app-token` で実行ごとに1時間有効のトークンを発行）を使う。
+    `GITHUB_TOKEN` でマージするとmainへのpushでワークフローが起動せず、CI・デプロイが動かないため。
+    PATは期限切れのたびに作り直しが必要なため、期限のない秘密鍵で済むAppを選んだ（2026-11-29にユーザーと合意）
+    - Appの権限: Contents・Pull requests・Workflows（GitHub Actionsの更新 PR は `.github/workflows/` を書き換えるため）の
+      Read and write。このリポジトリにだけインストール
+    - Client IDと秘密鍵はDependabot secrets（`AUTO_MERGE_APP_CLIENT_ID` / `AUTO_MERGE_APP_PRIVATE_KEY`）に登録。
+      Dependabotの PR で動くワークフローはActions secretsを読めないため
+  - 動作確認: 未。main へのマージ後、Dependabotが最初にminor・patchの PR を作ったときに、自動でマージされ
+    mainのCI・デプロイが動くことを確認する
   - 対象はminor・patchのみ。GitHub Actionsの更新はメジャーも1つの PR にまとめる設定（`dependabot.yml` の `github-actions`
-    グループ）のため、更新の種類で絞る条件が必要
+    グループ）のため、更新の種類で絞る条件が必要。`dependabot/fetch-metadata` の `update-type`（グループ PR では含まれる
+    更新のうち一番大きい種類）が `semver-minor` か `semver-patch` のときだけ自動マージを予約する
   - バックエンドの更新が自動マージされると、そのまま本番へ自動デプロイされる。デプロイ後のスモークテストがあるため許容する
 - **F-2 フロントエンドの静的解析:** Biomeを継続する（ESLint＋Prettierより設定が少なく速いため）。現状は `biome lint` のみで
   フォーマットをCIで強制していないため、`biome ci`（lint・フォーマット・importの整列をまとめてチェック）に切り替える。
