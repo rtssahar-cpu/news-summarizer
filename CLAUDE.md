@@ -29,7 +29,7 @@
 ### 構成
 - 全体のロードマップ・進め方・開発基盤（CI・品質管理）の方針は `docs/PROJECT_PLAN.md` を参照
 - `backend/`: 詳細は `docs/BACKEND_PLAN.md` を参照
-- `frontend/`: React + Vite + TypeScript（npm、Biome で lint）
+- `frontend/`: React + Vite + TypeScript（npm、Biome で lint）。詳細は `docs/FRONTEND_PLAN.md` を参照
 - `infra/`: Terraform（Azure リソースの管理）。詳細は `docs/INFRA_PLAN.md` を参照
 - ローカル開発は `docker compose up`（db / backend / frontend）
 
