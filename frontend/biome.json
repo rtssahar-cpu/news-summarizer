@@ -15,9 +15,127 @@
 	"linter": {
 		"enabled": true,
 		"rules": {
-			"preset": "recommended"
+			"preset": "recommended",
+			"complexity": {
+				"noExcessiveCognitiveComplexity": {
+					"level": "error",
+					"options": { "maxAllowedComplexity": 15 }
+				},
+				"noExcessiveLinesPerFunction": {
+					"level": "error",
+					"options": { "maxLines": 50, "skipBlankLines": true }
+				}
+			},
+			"nursery": {
+				"noFloatingPromises": "error",
+				"noMisusedPromises": "error"
+			},
+			"performance": {
+				"noBarrelFile": "error",
+				"noReExportAll": "error"
+			},
+			"style": {
+				"noNestedTernary": "error",
+				"noParameterAssign": "error"
+			}
 		}
 	},
+	"overrides": [
+		{
+			"includes": ["src/entities/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": [
+											"**/use_cases/**",
+											"**/interface_adapters/**",
+											"**/frameworks/**"
+										],
+										"message": "entities は外側の層を import できません。"
+									},
+									{
+										"group": ["react", "react/**", "react-dom", "react-dom/**"],
+										"message": "entities では React を使えません。"
+									}
+								]
+							}
+						},
+						"noRestrictedGlobals": {
+							"level": "error",
+							"options": {
+								"deniedGlobals": {
+									"fetch": "I/O はインターフェースを定義し、外側の層の実装を注入してください。",
+									"localStorage": "I/O はインターフェースを定義し、外側の層の実装を注入してください。",
+									"window": "I/O はインターフェースを定義し、外側の層の実装を注入してください。",
+									"document": "I/O はインターフェースを定義し、外側の層の実装を注入してください。"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/use_cases/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": ["**/interface_adapters/**", "**/frameworks/**"],
+										"message": "use_cases は外側の層を import できません。"
+									},
+									{
+										"group": ["react", "react/**", "react-dom", "react-dom/**"],
+										"message": "use_cases では React を使えません。"
+									}
+								]
+							}
+						},
+						"noRestrictedGlobals": {
+							"level": "error",
+							"options": {
+								"deniedGlobals": {
+									"fetch": "I/O はインターフェースを定義し、外側の層の実装を注入してください。",
+									"localStorage": "I/O はインターフェースを定義し、外側の層の実装を注入してください。",
+									"window": "I/O はインターフェースを定義し、外側の層の実装を注入してください。",
+									"document": "I/O はインターフェースを定義し、外側の層の実装を注入してください。"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/interface_adapters/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": ["**/frameworks/**"],
+										"message": "interface_adapters は frameworks を import できません。"
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		}
+	],
 	"javascript": {
 		"formatter": {
 			"quoteStyle": "double"
