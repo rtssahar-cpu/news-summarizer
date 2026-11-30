@@ -30,12 +30,12 @@ news-summarizer全体（バックエンド・フロントエンド・開発基�
 
 | # | 内容 | 時期 |
 |---|---|---|
-| F-1 | Dependabotのminor・patchの自動マージ（🔄実装済み・動作確認待ち） | フロントエンドの前（今） |
+| F-1 | Dependabotのminor・patchの自動マージ（✅完了） | フロントエンドの前（今） |
 | F-2 | フロントエンドの静的解析の強化（✅完了） | フロントエンドの前（画面を書く前） |
-| F-3 | 総合テスト（バックエンド＋実DB）をCIに追加（🔄実装済み・CIでの動作確認待ち） | フロントエンドの前 |
+| F-3 | 総合テスト（バックエンド＋実DB）をCIに追加（✅完了） | フロントエンドの前 |
 | F-4 | 継続的コード品質管理プラットフォーム（SonarQube Cloud等） | フロントエンドの画面が1〜2個できてから |
 | F-5 | ミューテーションテスト | 最後 |
-| F-6 | 秘密情報の漏えい対策（Gitleaks・GitHub Secret Scanning） | 別セッションで導入予定 |
+| F-6 | 秘密情報の漏えい対策（Gitleaks・GitHub Secret Scanning）（✅完了） | フロントエンドの前 |
 
 - **F-1 自動マージ:** リポジトリ設定の「Allow auto-merge」を有効にし（2026-11-29に有効化済み）、Dependabotの PR に
   `gh pr merge --auto --rebase` を実行するワークフロー（`.github/workflows/dependabot-auto-merge.yml`）を追加した。
@@ -47,8 +47,7 @@ news-summarizer全体（バックエンド・フロントエンド・開発基�
       Read and write。このリポジトリにだけインストール
     - Client IDと秘密鍵はDependabot secrets（`AUTO_MERGE_APP_CLIENT_ID` / `AUTO_MERGE_APP_PRIVATE_KEY`）に登録。
       Dependabotの PR で動くワークフローはActions secretsを読めないため
-  - 動作確認: 未。main へのマージ後、Dependabotが最初にminor・patchの PR を作ったときに、自動でマージされ
-    mainのCI・デプロイが動くことを確認する
+  - 動作確認: 済み（2026-11-30）。Dependabotのminor・patchの PR が自動でマージされ、mainのCI・デプロイが動いた
   - 対象はminor・patchのみ。GitHub Actionsの更新はメジャーも1つの PR にまとめる設定（`dependabot.yml` の `github-actions`
     グループ）のため、更新の種類で絞る条件が必要。`dependabot/fetch-metadata` の `update-type`（グループ PR では含まれる
     更新のうち一番大きい種類）が `semver-minor` か `semver-patch` のときだけ自動マージを予約する
@@ -62,12 +61,20 @@ news-summarizer全体（バックエンド・フロントエンド・開発基�
   フロントエンドからバックエンドまで通すE2Eテスト（Playwright等）は、画面ができてから別に検討する
   - 実装（2026-11-29）: `backend/tests/integration/` に6件。`backend-ci.yml` の `integration-test` ジョブで実行し、デプロイの条件にも
     加えた。テストの書き方・ローカルでの実行方法は `docs/BACKEND_PLAN.md` の「総合テスト」を参照
-  - 残り: PR のCIで `Backend integration test (Postgres)` が通ることを確認し、Ruleset の必須チェックに追加する（ユーザーが行う）
+  - 動作確認: 済み（2026-11-30）。PR のCIで `Backend integration test (Postgres)` が通り、Ruleset の必須チェックに追加した
 - **F-4 コード品質管理プラットフォーム:** リポジトリが公開のためSonarQube Cloudを無料で使える。バックエンドはruff・mypy（strict）・
   import-linter・カバレッジ80%で既に見ているため、フロントエンドも含めて解析できるようになってから入れる
 - **F-5 ミューテーションテスト:** バックエンドはmutmut、フロントエンドはStrykerが候補。カバレッジ（99%台）は高いため、
   行は通っているが確認（assert）が甘いテストを見つけるのに使う。時間がかかるため PR ごとではなく週1回か手動で実行する。
   フロントエンドは先にテストの仕組み（Vitest等）が必要
 - **F-6 秘密情報の漏えい対策:** コミット前にGitleaks（`.pre-commit-config.yaml` に追加）、push時にGitHubの Secret Scanning と
-  push protection（公開リポジトリのため無料）で、APIキーなどのコミットを止める。2026-11-29時点ではどちらも未導入
-  （Secret Scanningはリポジトリ設定で無効）。Biomeの `noSecrets` は誤検知が多いため使わず、こちらで対応する
+  push protection（公開リポジトリのため無料）で、APIキーなどのコミットを止める。Biomeの `noSecrets` は誤検知が多いため使わず、こちらで対応する
+  - Gitleaks（2026-11-30）: pre-commitのフック（`gitleaks/gitleaks`、`rev` でバージョンを固定）。ステージした変更だけを調べる。
+    ビルドに必要なGoはpre-commitが用意するため、セットアップは他のフックと同じく `uvx pre-commit install` だけ
+    - 導入時に全ブランチの履歴（313コミット）をスキャンし、検出なし。誤検知がないため `.gitleaks.toml` は置いていない
+    - CIでは実行しない（2026-11-30にユーザーと合意）。CIはpush後に動くため、公開リポジトリでは検出した時点で既に漏えいしており
+      「止める」役に立たない。一人での開発で、pre-commitを入れていない環境からのコミットも少ないため。別の環境からも
+      コミットするようになったら追加を検討する
+  - Secret Scanning・push protection（2026-11-30）: `gh api` でリポジトリ設定の `secret_scanning` と
+    `secret_scanning_push_protection` を有効化。push protectionが止めるのはサービスごとに形式が決まったキー（GitHub・AWS等）のみで、
+    `password = "..."` のような汎用的なものはGitleaksで止める
