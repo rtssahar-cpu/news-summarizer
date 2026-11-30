@@ -1,4 +1,4 @@
-# セットアップ: (cd backend && uv sync) && uvx pre-commit install
+# セットアップ: (cd backend && uv sync) && (cd frontend && npm ci) && uvx pre-commit install
 # Ruff は backend/uv.lock で固定されたバージョンを uv 経由で実行する（CI と同じバージョンになり、二重管理を避ける）
 # --project はカレントディレクトリを変えないため、pre-commit が渡すリポジトリルート基準のパスがそのまま使える
 # mypy はプロジェクト全体の型情報が必要なため、ここでは実行せず CI で実行する
@@ -22,3 +22,11 @@ repos:
         language: system
         types: [python]
         files: ^backend/
+      # Biome は frontend/package-lock.json で固定されたものを使う（要: cd frontend && npm ci）
+      # ルートから実行すると frontend/biome.json を読めないため frontend に移動し、渡されたパスの先頭の frontend/ を外す
+      - id: biome-check
+        name: biome check
+        entry: bash -c 'cd frontend && exec node_modules/.bin/biome check --write --error-on-warnings --no-errors-on-unmatched --files-ignore-unknown=true "${@#frontend/}"' --
+        language: system
+        types_or: [ts, tsx, javascript, jsx, json, css]
+        files: ^frontend/
