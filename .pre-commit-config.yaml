@@ -2,7 +2,12 @@
 # Ruff は backend/uv.lock で固定されたバージョンを uv 経由で実行する（CI と同じバージョンになり、二重管理を避ける）
 # --project はカレントディレクトリを変えないため、pre-commit が渡すリポジトリルート基準のパスがそのまま使える
 # mypy はプロジェクト全体の型情報が必要なため、ここでは実行せず CI で実行する
+# Gitleaks はステージした変更に API キーなどの秘密情報が含まれていたらコミットを止める（ビルドに必要な Go は pre-commit が用意する）
 repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
   - repo: local
     hooks:
       - id: ruff-check
