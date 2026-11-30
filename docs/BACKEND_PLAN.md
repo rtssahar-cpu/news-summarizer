@@ -133,6 +133,16 @@ DBへの保存・読み出し（`SqlAlchemyArticleRepository` / `SqlAlchemyArtic
    - ✅ 6-5. frameworks: `asgi.py` でのSession・ユースケースの組み立て（`provide_summarized_article_lister` と、
      `create_app(app_version, provide_lister)` での例外ハンドラー・ルーターの登録。`feat/phase1-articles-api-wiring`）
    - ✅ 6-6. 本ドキュメントの更新（実装状況・注意点。ローカルでの動作確認の結果は「APIエンドポイントの方針」参照）
+7. ⬜ ブリーフについてAIと対話するAPI（フロントエンドの右側の対話欄から呼ぶ。2026-11-30にユーザーと合意。
+   画面側は `docs/FRONTEND_PLAN.md` の「防衛ブリーフ画面」参照）
+   - 方針: その日の要約一覧（`ArticleSummaryReader`）と会話の履歴をClaudeに渡して答えさせる。要約（DB）は書き換えない。
+     会話の履歴はフロントエンドが毎回送り、DBには保存しない。回答はSSEで少しずつ返す
+   - 料金がかかるAPIのため、**認証（`docs/PROJECT_PLAN.md` のE）が済むまで本番には出さず、ローカルだけで使う**。
+     質問の文字数・履歴の件数に上限を設ける。モデルは要約と同じSonnet 5.5を基本とし、実装時に料金を見積もって決める
+   - ⬜ 7-1. use_cases: 対話のポート（Protocol）と、その日の要約を読んで質問に答えるユースケース
+   - ⬜ 7-2. gateway: Claudeによる実装（クライアントを注入。`claude_article_analyzer.py` と同じ形。APIのエラーの変換を含む）
+   - ⬜ 7-3. controller: `POST /briefs/{date}/chat`（SSEで応答）・リクエストのスキーマ（文字数・件数の上限）
+   - ⬜ 7-4. frameworks: `asgi.py` での組み立て。APIサーバーに `ANTHROPIC_API_KEY` を渡す（今は日次のJobだけが持つ）
 
 ### データソースに関する注意点（防衛省）
 
