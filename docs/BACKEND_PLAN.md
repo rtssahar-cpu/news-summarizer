@@ -28,6 +28,19 @@ uv run pytest --cov    # カバレッジ 80% 未満は失敗
 - Ruff のルール（複雑度・セキュリティ等）は `backend/pyproject.toml` を参照。`# noqa` での回避は最終手段とし、理由をコメントに書く
 - Ruff のバージョンは `backend/uv.lock` で一元管理（pre-commit も uv 経由で同じ Ruff を使う）
 
+### 総合テストを追加する条件（2026-11-30にユーザーと合意）
+
+単体テストはSessionをモックにしており、カバレッジにも総合テストは含まれないため、以下は単体テストだけでは完了としない。
+
+- 次のいずれかに当てはまる変更では、`backend/tests/integration/` に総合テストを追加・修正し、
+  `pytest -m integration` もローカルで通す（実行方法は下記「総合テスト」参照）
+  - SQLAlchemyのゲートウェイ（クエリ・保存処理）の追加・変更
+  - Alembicのマイグレーションの追加
+  - 一意制約・インデックスなど、DBの制約に関わる変更
+- 一覧APIなどの応答のスキーマ（`article_schemas.py` 等）を変えた場合は、フロントエンドのテスト用のJSON（fixture）も
+  同じ変更をする（`docs/FRONTEND_PLAN.md` の「テストを追加する条件」参照）
+- 該当しないと判断した場合も、完了の報告でその理由を一言書く（判断の漏れをレビューで見つけられるようにする）
+
 ## 総合テスト（実DB。`backend/tests/integration/`）
 
 DBへの保存・読み出し（`SqlAlchemyArticleRepository` / `SqlAlchemyArticleSummaryReader`）を実際のPostgresで確認する
