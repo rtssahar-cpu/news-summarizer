@@ -39,6 +39,9 @@ services:
       - /app/node_modules
     ports:
       - "5173:5173"
+    environment:
+      # 画面からの /api の転送先。本番のAPIで確認するときに上書きする（README.md 参照）
+      API_PROXY_TARGET: ${API_PROXY_TARGET:-http://backend:8000}
 
 volumes:
   pgdata:
