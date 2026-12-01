@@ -1,0 +1,105 @@
+# news-summarizer
+
+毎朝、防衛関連のニュース（防衛省・防衛産業各社の発表）を集め、AI（Claude）で分類・要約して
+「防衛ブリーフ」として表示するアプリ。
+
+- 設計・計画: `docs/PROJECT_PLAN.md`（全体）、`docs/BACKEND_PLAN.md`、`docs/FRONTEND_PLAN.md`、`docs/INFRA_PLAN.md`
+- 開発のルール: `CLAUDE.md`
+
+> **フロントエンドは実装中です。** 下記のうち「（1-1 の実装後）」と書いた手順は、`docs/FRONTEND_PLAN.md` の
+> ロードマップ 1-1 が終わるまで使えません。
+
+---
+
+## 最初の準備（1回だけ）
+
+```bash
+cp .env.example .env          # ローカル用の設定。.env はコミットしない
+uvx pre-commit install        # コミット前のチェック（秘密情報の検出・ruff・Biome）を有効にする
+docker compose up -d --wait db
+docker compose run --rm backend alembic upgrade head   # DBのテーブルを作る
+```
+
+---
+
+## ローカルでの動作確認
+
+```bash
+docker compose up             # db・backend・frontend をまとめて起動
+```
+
+| 開くもの | URL |
+|---|---|
+| 画面（フロントエンド） | http://localhost:5173 |
+| API の死活確認 | http://localhost:8000/health |
+| API の一覧（例） | http://localhost:8000/articles?date=2026-10-28 |
+
+画面から API への通信（`/api`）は、Vite が転送します。転送先によって次の2通りの確認ができます。
+
+### A. ローカルの API に繋ぐ（いつもの確認）
+
+何も設定しなければこちらになります。画面を作っている途中や、API を変えたときに使います。
+
+- データはローカルの DB に入っているものだけです。**今日の記事はありません**。画面で過去の日付に移動して確認します
+- 今日の記事も見たい場合は、日次処理を手で実行します。**Claude の API の料金がかかります**（`.env` に `ANTHROPIC_API_KEY` が必要）
+
+  ```bash
+  docker compose run --rm backend python -m app.frameworks.daily_job
+  ```
+
+### B. 本番の API に繋ぐ（本物のデータでの確認。1-1 の実装後）
+
+毎朝の実際のデータで画面を確認したいときに使います。読むだけなので、本番のデータは変わりません。
+
+1. 本番の API の URL を調べる（Azure CLI にログインしている必要があります）
+
+   ```bash
+   az containerapp show -g news-summarizer-rg -n news-summarizer-backend \
+     --query properties.configuration.ingress.fqdn -o tsv
+   ```
+
+2. その URL を転送先に指定して起動する
+
+   ```bash
+   API_PROXY_TARGET=https://<調べたURL> docker compose up
+   ```
+
+- **AI に質問する機能は B では使えません**（料金がかかるため、認証ができるまで本番に出さない方針です）
+
+### スマホでの表示の確認
+
+- 普段はブラウザの開発者ツールのスマホ表示（Chrome なら Ctrl+Shift+M）で確認します
+- 実機で見る場合は、同じ Wi-Fi のスマホから `http://<PCのIPアドレス>:5173` を開きます。
+  開発環境がクラウド上のマシンの場合は届かないため、実機の確認はデプロイ環境で行います
+
+### テスト・チェック（コードを変えたら必ず実行）
+
+```bash
+# バックエンド
+cd backend
+uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run lint-imports && uv run pytest --cov
+
+# フロントエンド
+cd frontend
+npm run lint && npm run build
+```
+
+- CI と同じ条件で確かめる場合: `docker build --target test backend` / `docker build --target test frontend`
+- DB を扱うコードを変えたときの総合テストの実行方法は `docs/BACKEND_PLAN.md` の「総合テスト」を参照
+
+---
+
+## デプロイ環境での動作確認
+
+| | 状況 | 確認の仕方 |
+|---|---|---|
+| バックエンド（API・毎朝の処理） | 公開済み（Azure Container Apps） | main にマージすると自動でデプロイされ、スモークテスト（`/health` の確認）が自動で走る。GitHub の Actions の画面で結果を見る |
+| フロントエンド | **まだ公開していません** | 認証と CORS の対応が済んでから Azure Static Web Apps に公開します（`docs/PROJECT_PLAN.md`） |
+
+フロントエンドを公開した後の確認の仕方（予定）:
+
+- **PR ごと**: Static Web Apps が PR ごとに確認用の URL を作るので、マージ前にその画面を確認する
+- **本番**: デプロイ後に、画面が開けて一覧が表示されることを自動で確認する
+- **スマホの実機**: 本番の URL をスマホで開いて確認する
+
+公開するまでは、上の「B. 本番の API に繋ぐ」が本番に近い確認の代わりになります。
