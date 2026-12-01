@@ -33,7 +33,27 @@ docker compose up             # db・backend・frontend をまとめて起動
 | API の死活確認 | http://localhost:8000/health |
 | API の一覧（例） | http://localhost:8000/articles?date=2026-10-28 |
 
-画面から API への通信（`/api`）は、Vite が転送します。転送先によって次の2通りの確認ができます。
+画面経由の API（`/api`）は、次の URL で確かめます（起動の直後は 502 になることがあるので、数秒待って開き直す）。
+
+| URL | 期待する表示 |
+|---|---|
+| http://localhost:5173/api/health | `{"status":"ok",...}` |
+| http://localhost:5173/api/articles?date=2026-10-28 | 記事の JSON |
+
+### 開発環境がクラウド上のマシン（SSH で接続）の場合
+
+手元のブラウザの `localhost` は手元の PC を指すため、そのままでは画面が開けません。手元の PC のターミナルで、
+SSH のポート転送を付けて接続します（接続している間だけ、手元の `localhost:5173` がクラウド上のマシンに繋がります）。
+
+```bash
+ssh -L 5173:localhost:5173 <ユーザー名>@<マシンのアドレス>   # 普段の ssh コマンドに -L を足す
+```
+
+VS Code の Remote-SSH で接続している場合は、「ポート」タブで 5173 を転送しても同じです。
+
+### API の転送先
+
+画面から API への通信（`/api`）は、Vite が転送します。転送先によって次の A・B の2通りの確認ができます。
 
 ### A. ローカルの API に繋ぐ（いつもの確認）
 
