@@ -6,8 +6,7 @@
 - 設計・計画: `docs/PROJECT_PLAN.md`（全体）、`docs/BACKEND_PLAN.md`、`docs/FRONTEND_PLAN.md`、`docs/INFRA_PLAN.md`
 - 開発のルール: `CLAUDE.md`
 
-> **フロントエンドは実装中です。** 下記のうち「（1-1 の実装後）」と書いた手順は、`docs/FRONTEND_PLAN.md` の
-> ロードマップ 1-1 が終わるまで使えません。
+> **フロントエンドは実装中です。** 画面はまだ空です（`docs/FRONTEND_PLAN.md` のロードマップ参照）。
 
 ---
 
@@ -47,7 +46,7 @@ docker compose up             # db・backend・frontend をまとめて起動
   docker compose run --rm backend python -m app.frameworks.daily_job
   ```
 
-### B. 本番の API に繋ぐ（本物のデータでの確認。1-1 の実装後）
+### B. 本番の API に繋ぐ（本物のデータでの確認）
 
 毎朝の実際のデータで画面を確認したいときに使います。読むだけなので、本番のデータは変わりません。
 
