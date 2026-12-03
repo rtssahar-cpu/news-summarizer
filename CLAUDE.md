@@ -34,7 +34,7 @@
 - ローカル開発は `docker compose up`（db / backend / frontend）
 
 ### フロントエンドの完了の条件
-- `cd frontend && npm run lint && npm run build`（build に `tsc -b` の型チェックを含む）
+- `cd frontend && npm run lint && npm test && npm run build`（build に `tsc -b` の型チェックを含む）
 
 ### Git の運用
 - main へ直接 push しない。作業ごとに **最新の main から** ブランチを切る（PR は Rebase and merge のため、マージ済みブランチで作業を続けるとコンフリクトする）

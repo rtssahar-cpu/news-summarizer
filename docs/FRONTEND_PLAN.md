@@ -26,13 +26,14 @@ news-summarizerフロントエンドのアーキテクチャルール・静的�
 
 ```bash
 cd frontend
-npm run lint && npm run build   # build に tsc -b の型チェックを含む
+npm run lint && npm test && npm run build   # build に tsc -b の型チェックを含む
 ```
 
 - CI と同じ条件で確認する場合: `docker build --target test frontend`
 - `npm run lint` は `biome ci --error-on-warnings`（lint・フォーマット・importの整列をまとめてチェックし、警告でも失敗する）
 - `biome-ignore` での回避は最終手段とし、理由を書く（Biome は理由の記述を必須にしている）
-- Vitestの導入（下記「防衛ブリーフ画面」のロードマップ2）以降は、`npm test` も完了の条件に加える（CIにも追加する）
+- `npm test` は `vitest run`（`src/**/*.test.ts` を実行。テストのファイルは対象のファイルと同じディレクトリに置く）。
+  CI は `Dockerfile` の `test` ステージで lint・test・build を実行する
 
 ### テストを追加する条件（2026-11-30にユーザーと合意）
 
@@ -137,7 +138,7 @@ AIがコードを書き、人間がレビューする前提で、脆弱性とス
 
 1. ✅ Viteのproxy（`/api` → `backend:8000`。転送先は環境変数 `API_PROXY_TARGET` で本番のAPIに切り替えられるようにする）、
    テンプレートの削除（画面は空の `<main />` のみ。`docker compose` で `/api/health`・`/api/articles` の転送を確認済み）。動作確認の手順はルートの `README.md` に書いてある（変えたら `README.md` も直す）
-2. ⬜ Vitestの導入、entities（記事の型・分類のキー・日付の移動（前日・翌日））
+2. 🔄 Vitestの導入（済）、entities（記事の型・分類のキー・日付の移動（前日・翌日））
 3. ⬜ use_cases: 記事を読み出すポートと、その日のブリーフを作る処理（分類あり・なしに分ける）
 4. ⬜ interface_adapters: `fetch` でAPIを呼ぶ実装（応答の形の確認・エラーへの変換）
 5. ⬜ interface_adapters: `useDailyBrief` フック（読み込み中・エラー・0件）
