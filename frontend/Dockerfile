@@ -10,7 +10,7 @@ CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
 
 FROM deps AS test
 COPY . .
-RUN npm run lint && npm run build
+RUN npm run lint && npm test && npm run build
 
 FROM nginx:alpine AS production
 COPY --from=test /app/dist /usr/share/nginx/html
