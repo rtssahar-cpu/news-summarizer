@@ -1,3 +1,5 @@
+import { InvalidCalendarDateError } from "./errors";
+
 /**
  * 時刻を持たない日付（日本時間の暦の日付。ブリーフの「何日の分か」を表す）。月は 1〜12。
  * `Date` は時差の影響を受けるため、計算は UTC で行い、常に新しい値を返す
@@ -7,13 +9,6 @@ export type CalendarDate = {
 	readonly month: number;
 	readonly day: number;
 };
-
-export class InvalidCalendarDateError extends Error {
-	constructor(text: string) {
-		super(`日付は実在する YYYY-MM-DD の形式で指定してください: ${text}`);
-		this.name = "InvalidCalendarDateError";
-	}
-}
 
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 

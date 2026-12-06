@@ -22,6 +22,29 @@ news-summarizerフロントエンドのアーキテクチャルール・静的�
     元のクリーンアーキテクチャには忠実で、画面に処理が混ざるのを CI で止められるが、層とファイルが増えるため採らなかった。
     コンポーネントに変換処理が混ざっていないかはレビューで見る
 
+## エラーの扱い（2026-12-06にユーザーと合意）
+
+- エラーはバックエンド（`backend/app/use_cases/errors.py`）と同じピラミッドの形にし、「どこで起きたか」ではなく
+  「誰が何をすべきか」で分類する。基底と分類は `src/entities/application_error.ts` に置く（全部の層が継承する。entities のエラーも継承するため entities に置く）
+- 個別のエラーは、それを投げる層の `errors.ts` に置く（例: `InvalidCalendarDateError` は `src/entities/errors.ts`、
+  APIの障害などのエラーは `src/use_cases/errors.ts`）。entities は外側の層を import できないため、全部を1つのファイルには
+  まとめない。各層の `errors.ts` は `src/entities/application_error.ts` の分類を import して継承する
+  - `ApplicationError`（基底）
+    - `ExternalServiceError`: 外部が原因（APIの障害・通信の失敗・503）。画面は「時間をおいて再読み込み」を出す
+    - `InternalError`: 自分が原因（APIの応答の形の不正・500）。画面は「不具合」と出す
+    - `InvalidInputError`: 利用者の入力の誤り（URLの日付など）。画面は入力を直すように出す。バックエンドにはない分類
+  - 基底と分類は `abstract` にし、投げるのは個別のエラー（例: `InvalidCalendarDateError`）だけにする。
+    個別のエラーは `name` を文字列で書く（本番のビルドでクラス名が短く書き換えられるため）
+  - 同じエラーでも受け取った場所で意味が変わる場合は、受け取った層で分類を変換する
+    （例: APIの応答の日付が不正なら、`InvalidCalendarDateError` を `InternalError` 側のエラーに変換する）
+- 受け止め方は2段構えにする
+  1. 予想できるエラー（`ApplicationError`）: フックで受け取り「エラー」の状態として返し、画面のその部分だけを出し分ける
+     （APIが落ちても見出しと日付の移動は残す）
+  2. 予想していないエラー（不具合・`ApplicationError` 以外）: アプリの一番外側の Error Boundary と、`window` の
+     `unhandledrejection` で受け止め、「不具合が起きました」と出す
+- 全部を一番外側の受け皿に任せる形は採らない。画面の一部だけの出し分けができず、Error Boundary は
+  非同期の処理（`fetch` など）・イベントのエラーを受け止めないため
+
 ## 完了の条件（コードを変更したら必ず実行し、すべて通すこと）
 
 ```bash
@@ -144,7 +167,7 @@ AIがコードを書き、人間がレビューする前提で、脆弱性とス
 5. ⬜ interface_adapters: `useDailyBrief` フック（読み込み中・エラー・0件）
 6. ⬜ interface_adapters: react-i18next の導入と日本語の辞書（分類名・ソース名を含む）、画面のコンポーネント
    （見出し・日付の移動・記事・その他の折りたたみ）。CSSは論理プロパティで書く
-7. ⬜ `main.tsx` での組み立てと、`docker compose` での動作確認
+7. ⬜ `main.tsx` での組み立て、一番外側の Error Boundary と `unhandledrejection` の受け止め（上記「エラーの扱い」）、`docker compose` での動作確認
 
 段階2: AIとの対話（バックエンドの `docs/BACKEND_PLAN.md` のステップ7が済んでから）
 
