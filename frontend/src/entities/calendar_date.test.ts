@@ -1,13 +1,13 @@
 import { describe, expect, test } from "vitest";
 import {
 	formatCalendarDate,
-	InvalidCalendarDateError,
 	isBeforeCalendarDate,
 	isSameCalendarDate,
 	nextDay,
 	parseCalendarDate,
 	previousDay,
 } from "./calendar_date";
+import { InvalidCalendarDateError } from "./errors";
 
 describe("parseCalendarDate", () => {
 	test.each([
