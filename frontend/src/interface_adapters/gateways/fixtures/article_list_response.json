@@ -1,0 +1,29 @@
+{
+	"date": "2026-11-18",
+	"articles": [
+		{
+			"article_id": 1,
+			"source": "mod",
+			"url": "https://www.mod.go.jp/j/press/news/2026/11/18a.html",
+			"title": "お知らせ",
+			"published_at": "2026-11-18T00:00:00+09:00",
+			"summary_text": "概要: お知らせ。",
+			"matched_categories": ["standoff_missile", "contractor_mitsubishi_heavy"],
+			"mentions_price": true,
+			"mentions_israel": false,
+			"summarized_at": "2026-11-17T21:00:00Z"
+		},
+		{
+			"article_id": 2,
+			"source": "khi",
+			"url": "https://www.khi.co.jp/pressrelease/detail/20261118_1.html",
+			"title": "分類のない記事",
+			"published_at": "2026-11-17T23:30:00Z",
+			"summary_text": "概要: 分類のない記事。",
+			"matched_categories": [],
+			"mentions_price": false,
+			"mentions_israel": false,
+			"summarized_at": "2026-11-17T23:45:00Z"
+		}
+	]
+}

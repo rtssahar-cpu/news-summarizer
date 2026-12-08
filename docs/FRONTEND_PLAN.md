@@ -131,6 +131,7 @@ AIがコードを書き、人間がレビューする前提で、脆弱性とス
 | 用途 | ライブラリ | 理由 |
 |---|---|---|
 | テスト | Vitest | Viteと設定を共有できる。entities・use_casesのテストに使う |
+| APIの応答の形の確認 | zod | 確認と型・変換（日時の文字列→`Date`）を1つのスキーマで書ける。`interface_adapters/gateways` だけで使い、entities・use_cases には持ち込まない（2026-12-07にユーザーと合意） |
 | AIの回答の表示 | react-markdown＋remark-gfm | Markdown（箇条書き・表）を表示する。HTMLは描画しないため安全 |
 | ストリーミングの受信 | eventsource-parser | `POST` の応答のSSEを読む（ブラウザの `EventSource` は `GET` しか使えない） |
 | PCの2列の幅の変更 | react-resizable-panels | ドラッグでの幅の変更・キーボード操作を自前で書かない |
