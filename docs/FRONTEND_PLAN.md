@@ -164,7 +164,9 @@ AIがコードを書き、人間がレビューする前提で、脆弱性とス
    テンプレートの削除（画面は空の `<main />` のみ。`docker compose` で `/api/health`・`/api/articles` の転送を確認済み）。動作確認の手順はルートの `README.md` に書いてある（変えたら `README.md` も直す）
 2. ✅ Vitestの導入、entities（記事の型・分類のキー・日付の移動（前日・翌日）・日付の比較（今日より先へ進めないため））
 3. ✅ use_cases: 記事を読み出すポート（`SummarizedArticleReader`）と、その日のブリーフを作る処理（`createLoadDailyBrief`。分類あり・なしに分ける）
-4. ⬜ interface_adapters: `fetch` でAPIを呼ぶ実装（応答の形の確認・エラーへの変換）
+4. ✅ interface_adapters: `fetch` でAPIを呼ぶ実装（応答の形の確認・エラーへの変換）。`createFetchSummarizedArticleReader`
+   （`src/interface_adapters/gateways/`）。502・503・504と通信の失敗は `ArticleApiUnavailableError`、500・4xxは
+   `UnexpectedArticleApiStatusError`、応答の形の不正・頼んだ日と違う日の応答は `InvalidArticleApiResponseError`（2026-12-07にユーザーと合意）
 5. ⬜ interface_adapters: `useDailyBrief` フック（読み込み中・エラー・0件）
 6. ⬜ interface_adapters: react-i18next の導入と日本語の辞書（分類名・ソース名を含む）、画面のコンポーネント
    （見出し・日付の移動・記事・その他の折りたたみ）。CSSは論理プロパティで書く
