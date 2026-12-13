@@ -19,9 +19,26 @@ export default defineConfig({
 		},
 	},
 	test: {
-		// entities・use_cases はブラウザの機能を使わないため node で実行する。
-		// コンポーネントのテスト（ロードマップ5・6）を書くときに jsdom 等を検討する
-		environment: "node",
-		include: ["src/**/*.test.ts"],
+		projects: [
+			{
+				// entities・use_cases・gateway はブラウザの機能を使わないため node で実行する
+				extends: true,
+				test: {
+					name: "node",
+					environment: "node",
+					include: ["src/**/*.test.ts"],
+				},
+			},
+			{
+				// フック・コンポーネント（React を使うテスト）は jsdom で実行する
+				extends: true,
+				test: {
+					name: "jsdom",
+					environment: "jsdom",
+					include: ["src/**/*.test.tsx"],
+					setupFiles: ["src/test_setup_jsdom.ts"],
+				},
+			},
+		],
 	},
 });
