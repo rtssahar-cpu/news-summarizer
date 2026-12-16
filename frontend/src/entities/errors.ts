@@ -8,3 +8,12 @@ export class InvalidCalendarDateError extends InvalidInputError {
 		super(`日付は実在する YYYY-MM-DD の形式で指定してください: ${text}`);
 	}
 }
+
+/** ブリーフの日付が今日（日本時間）より先。まだ記事がない日は表示できない */
+export class FutureBriefDateError extends InvalidInputError {
+	override readonly name = "FutureBriefDateError";
+
+	constructor(text: string) {
+		super(`今日より先の日付のブリーフは表示できません: ${text}`);
+	}
+}
