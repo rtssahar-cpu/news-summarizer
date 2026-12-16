@@ -4,7 +4,7 @@
  */
 export const ja = {
 	brief: {
-		/** date は Intl.DateTimeFormat で作った日付（例: "12月16日（水）"） */
+		/** date は Intl.DateTimeFormat で作った日付（例: "12月16日(水)"） */
 		heading: "{{date}} 防衛ブリーフ",
 		previousDay: "前日",
 		nextDay: "翌日",
