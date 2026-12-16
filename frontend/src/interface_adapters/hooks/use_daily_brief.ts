@@ -75,6 +75,8 @@ export const useDailyBrief = (
 	if (!isCurrentLoad) {
 		return { state: LOADING_STATE, reload };
 	}
+	// 描画中に投げたエラーは、React が外側のいちばん近い Error Boundary に渡す
+	// （main.tsx でアプリ全体を囲む Error Boundary。ロードマップ7）
 	if (settledLoad.outcome.status === "unexpected") {
 		throw settledLoad.outcome.error;
 	}
