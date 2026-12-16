@@ -40,6 +40,20 @@ docker compose up             # db・backend・frontend をまとめて起動
 | http://localhost:5173/api/health | `{"status":"ok",...}` |
 | http://localhost:5173/api/articles?date=2026-10-28 | 記事の JSON |
 
+### パッケージを追加・更新したら（イメージの作り直し）
+
+パッケージはイメージの中に入っているため、ソースを変えただけでは反映されません。追加・更新したあと（`git pull` で
+他の人の追加を取り込んだときも）は、イメージを作り直します。作り直さないと、起動に失敗してコンテナが止まります
+（例: `Cannot find package 'vitest'`）。
+
+```bash
+docker compose up -d --build -V frontend   # npm install したとき
+docker compose up -d --build backend       # uv add したとき
+```
+
+- frontend の `-V` は、古い `node_modules`（コンテナ用の別の領域に残っている）を捨てて、新しいイメージの中身を使うために必要です
+- 画面が開けないときは、まず `docker compose ps -a` でコンテナが止まっていないか、`docker compose logs frontend` でエラーが出ていないかを確かめます
+
 ### 開発環境がクラウド上のマシン（SSH で接続）の場合
 
 手元のブラウザの `localhost` は手元の PC を指すため、そのままでは画面が開けません。手元の PC のターミナルで、
