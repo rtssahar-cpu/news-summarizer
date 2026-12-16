@@ -1,0 +1,13 @@
+.message {
+	padding-block: 1rem;
+	color: #555555;
+}
+
+.uncategorized {
+	margin-block-start: 1.5rem;
+}
+
+.uncategorizedSummary {
+	cursor: pointer;
+	font-weight: bold;
+}

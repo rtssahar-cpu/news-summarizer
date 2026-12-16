@@ -1,0 +1,15 @@
+/* 左右は論理プロパティで書く（dir="rtl" のヘブライ語では、前日・翌日のボタンが左右入れ替わる） */
+.header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	padding-block: 0.75rem;
+	border-block-end: 1px solid #d0d0d0;
+}
+
+.heading {
+	margin: 0;
+	font-size: 1.25rem;
+	text-align: center;
+}

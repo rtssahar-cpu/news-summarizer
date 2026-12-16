@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import type { SummarizedArticle } from "../../entities/article";
 import type { DailyBrief } from "../../use_cases/daily_brief";
 import { ArticleCard } from "./article_card";
+import styles from "./brief_article_list.module.css";
 
 type BriefArticleListProps = {
 	readonly brief: DailyBrief;
@@ -25,19 +26,19 @@ export const BriefArticleList = ({ brief }: BriefArticleListProps) => {
 	const { categorizedArticles, uncategorizedArticles } = brief;
 
 	if (categorizedArticles.length === 0 && uncategorizedArticles.length === 0) {
-		return <p>{t("brief.noArticles")}</p>;
+		return <p className={styles.message}>{t("brief.noArticles")}</p>;
 	}
 	return (
 		<>
 			{categorizedArticles.length > 0 ? (
 				<ArticleCards articles={categorizedArticles} />
 			) : (
-				<p>{t("brief.noCategorizedArticles")}</p>
+				<p className={styles.message}>{t("brief.noCategorizedArticles")}</p>
 			)}
 			{uncategorizedArticles.length > 0 && (
 				// 最初は閉じておき、利用者が開いたときだけ分類なしの記事を見せる
-				<details>
-					<summary>
+				<details className={styles.uncategorized}>
+					<summary className={styles.uncategorizedSummary}>
 						{t("brief.uncategorized", { count: uncategorizedArticles.length })}
 					</summary>
 					<ArticleCards articles={uncategorizedArticles} />

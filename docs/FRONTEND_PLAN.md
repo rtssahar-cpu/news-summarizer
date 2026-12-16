@@ -175,8 +175,25 @@ AIがコードを書き、人間がレビューする前提で、脆弱性とス
    - エラーのときの再読み込みは、フックが返す `reload` で行う。`ApplicationError` 以外は描画中に投げ直し、Error Boundary に任せる
    - 結果に「日付と読み直しの回数」のキーを付け、日付の切り替え・`reload` の直後に前の結果を表示しない。
      日付を変えたあとに届いた前の日付の応答は `AbortController` で捨てる
-6. ⬜ interface_adapters: react-i18next の導入と日本語の辞書（分類名・ソース名を含む）、画面のコンポーネント
+6. ✅ interface_adapters: react-i18next の導入と日本語の辞書（分類名・ソース名を含む）、画面のコンポーネント
    （見出し・日付の移動・記事・その他の折りたたみ）。CSSは論理プロパティで書く
+   - i18n は `src/interface_adapters/i18n/`。`createI18n()` で毎回新しいインスタンスを作り（全体で共有するものは使わない）、
+     `main.tsx` から `I18nextProvider` で渡す。辞書はコードに含め、初期化は同期（`initAsync: false`）。
+     `t()` のキーは `i18next.d.ts` で日本語の辞書から型にし、存在しないキーは型チェックで失敗する
+   - 分類名・ソース名は `translateCategory`・`translateSource`（`display_names.ts`）で引き、辞書にないキーはそのまま返す。
+     ソースはバックエンドの各 gateway の `SOURCE_NAME`（`mod` `mhi` `khi` `subaru` `ihi` `melco` `nec` `hitachi`）
+   - 日付の表示は `Intl.DateTimeFormat`。見出しの日付は UTC のまま（`formatBriefDate`。日本語は「12月16日(水)」と半角のかっこ）、
+     記事の公開日時はどの言語でも日本時間（`formatPublishedAt`）
+   - コンポーネントは `src/interface_adapters/components/`（2026-12-16にユーザーと合意）
+     - `BriefHeader`: 見出しと前日・翌日のボタン。日付は持たず、`date`・`latestDate`（今日。翌日のボタンを押せなくする）を受け取り、
+       移動先を `onNavigate` で返す
+     - `ArticleCard`: 記事1件。元記事は `target="_blank"`・`rel="noopener noreferrer"` で開く（URL は gateway で http(s) に限っている）。
+       `mentionsPrice`・`mentionsIsrael` は表示しない
+     - `BriefArticleList`: 分類ありの記事を並べ、分類なしは `<details>` の「その他（n件）」に閉じて入れる。0件は「この日の記事はありません」、
+       分類なしだけの日は「分類に当てはまる記事はありません」と「その他」を出す
+     - `BriefContent`: `useDailyBrief` の状態（その日の記事全体の取得の状態）で出し分ける。再読み込みのボタンは
+       `ExternalServiceError` のときだけ出す（不具合・入力の誤りは読み直しても直らないため）。どの分類にも当たらないエラーは不具合の文言にする
+   - コンポーネントのテストは、テストごとに `createI18n()` を `I18nextProvider` で渡して描画する。CSS Modules のクラス名はテストでは見ない
 7. ⬜ `main.tsx` での組み立て、一番外側の Error Boundary と `unhandledrejection` の受け止め（上記「エラーの扱い」）、`docker compose` での動作確認
 
 段階2: AIとの対話（バックエンドの `docs/BACKEND_PLAN.md` のステップ7が済んでから）

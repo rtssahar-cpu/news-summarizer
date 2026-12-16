@@ -6,6 +6,7 @@ import {
 	previousDay,
 } from "../../entities/calendar_date";
 import { formatBriefDate } from "../i18n/format_calendar_date";
+import styles from "./brief_header.module.css";
 
 type BriefHeaderProps = {
 	/** 表示中のブリーフの日付 */
@@ -26,11 +27,11 @@ export const BriefHeader = ({
 	const canGoNext = isBeforeCalendarDate(date, latestDate);
 
 	return (
-		<header>
+		<header className={styles.header}>
 			<button type="button" onClick={() => onNavigate(previousDay(date))}>
 				{t("brief.previousDay")}
 			</button>
-			<h1>
+			<h1 className={styles.heading}>
 				{t("brief.heading", { date: formatBriefDate(date, i18n.language) })}
 			</h1>
 			<button
