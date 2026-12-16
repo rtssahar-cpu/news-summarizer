@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+	calendarDateInJapan,
 	formatCalendarDate,
 	isBeforeCalendarDate,
 	isSameCalendarDate,
@@ -99,5 +100,18 @@ describe("isSameCalendarDate / isBeforeCalendarDate", () => {
 		["2027-01-01", false],
 	])("%s は 2026-11-30 より前か: %s", (text, expected) => {
 		expect(isBeforeCalendarDate(parseCalendarDate(text), today)).toBe(expected);
+	});
+});
+
+describe("calendarDateInJapan", () => {
+	test.each([
+		["2026-12-15T14:59:59Z", "2026-12-15"], // 日本時間 23:59:59
+		["2026-12-15T15:00:00Z", "2026-12-16"], // 日本時間 0:00 で日付が変わる
+		["2026-12-31T15:00:00Z", "2027-01-01"], // 年をまたぐ
+		["2028-02-28T15:00:00Z", "2028-02-29"], // うるう年
+	])("%s は日本時間で %s", (instant, expected) => {
+		expect(calendarDateInJapan(new Date(instant))).toEqual(
+			parseCalendarDate(expected),
+		);
 	});
 });
