@@ -66,7 +66,9 @@ npm run lint && npm test && npm run build   # build に tsc -b の型チェッ�
   テスト用のファイル（fixture）で用意する
   - バックエンドの応答のスキーマを変えた場合は、このfixtureも同じ変更をする（バックエンドとのずれをテストで見つけるため）
 - フック・コンポーネント: 状態（読み込み中・エラー・0件など）ごとの表示を確認するテストを書く。
-  Testing Library等の追加は、フック・コンポーネントを書く段階（ロードマップ5・6）で行う
+  `@testing-library/react` と `jsdom` で書く（ロードマップ5で導入。2026-12-13にユーザーと合意）。`*.test.tsx` は jsdom、
+  `*.test.ts` は node で実行する（`vite.config.ts` の `projects`）。Vitest の `globals` を使わないため、描画の片付けは
+  `src/test_setup_jsdom.ts` で行う
 - 画面の流れ（日付の移動・AIへの質問など）の追加・変更: フロントエンドからバックエンドまで通すE2Eテスト（Playwright等）を
   追加する。E2Eの仕組みは、ブリーフ画面ができてから導入する（`docs/PROJECT_PLAN.md` のF-3）。導入までは手作業で確認し、
   確認した内容を完了の報告に書く
@@ -167,7 +169,12 @@ AIがコードを書き、人間がレビューする前提で、脆弱性とス
 4. ✅ interface_adapters: `fetch` でAPIを呼ぶ実装（応答の形の確認・エラーへの変換）。`createFetchSummarizedArticleReader`
    （`src/interface_adapters/gateways/`）。502・503・504と通信の失敗は `ArticleApiUnavailableError`、500・4xxは
    `UnexpectedArticleApiStatusError`、応答の形の不正・頼んだ日と違う日の応答は `InvalidArticleApiResponseError`（2026-12-07にユーザーと合意）
-5. ⬜ interface_adapters: `useDailyBrief` フック（読み込み中・エラー・0件）
+5. ✅ interface_adapters: `useDailyBrief` フック（`src/interface_adapters/hooks/`。2026-12-13にユーザーと合意）
+   - `useDailyBrief(loadDailyBrief, date)` は渡された日付の読み込みだけを行い、日付は持たない（日付は URL 等の外側で持つ）
+   - 状態は `loading` / `error`（`ApplicationError`）/ `loaded` の3つ。0件は `loaded` に含め、画面が記事の配列の長さで出し分ける
+   - エラーのときの再読み込みは、フックが返す `reload` で行う。`ApplicationError` 以外は描画中に投げ直し、Error Boundary に任せる
+   - 結果に「日付と読み直しの回数」のキーを付け、日付の切り替え・`reload` の直後に前の結果を表示しない。
+     日付を変えたあとに届いた前の日付の応答は `AbortController` で捨てる
 6. ⬜ interface_adapters: react-i18next の導入と日本語の辞書（分類名・ソース名を含む）、画面のコンポーネント
    （見出し・日付の移動・記事・その他の折りたたみ）。CSSは論理プロパティで書く
 7. ⬜ `main.tsx` での組み立て、一番外側の Error Boundary と `unhandledrejection` の受け止め（上記「エラーの扱い」）、`docker compose` での動作確認
