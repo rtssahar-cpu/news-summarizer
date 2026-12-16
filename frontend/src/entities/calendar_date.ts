@@ -55,6 +55,16 @@ export const nextDay = (date: CalendarDate): CalendarDate => shiftDays(date, 1);
 export const isSameCalendarDate = (a: CalendarDate, b: CalendarDate): boolean =>
 	a.year === b.year && a.month === b.month && a.day === b.day;
 
+// 日本時間は UTC+9 で、夏時間がないため固定のずれで計算できる
+const JAPAN_UTC_OFFSET_MILLISECONDS = 9 * 60 * 60 * 1000;
+
+/**
+ * ある時点の、日本時間での暦の日付（ブリーフの「今日」を決めるのに使う）。
+ * 現在時刻は外側から渡す（entities では時計を読まず、テストで時刻を固定できるようにする）
+ */
+export const calendarDateInJapan = (instant: Date): CalendarDate =>
+	fromUtcDate(new Date(instant.getTime() + JAPAN_UTC_OFFSET_MILLISECONDS));
+
 /** a が b より前の日か（今日より先へ進めないようにする判定に使う） */
 export const isBeforeCalendarDate = (
 	a: CalendarDate,
