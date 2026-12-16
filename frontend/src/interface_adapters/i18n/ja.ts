@@ -13,7 +13,6 @@ export const ja = {
 	},
 	article: {
 		categories: "分類",
-		source: "ソース",
 		openOriginal: "元記事を開く",
 	},
 	/** 分類のキー（バックエンドの backend/app/entities/category.py）の表示名 */

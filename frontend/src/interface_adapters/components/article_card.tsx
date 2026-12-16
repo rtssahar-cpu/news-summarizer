@@ -1,0 +1,37 @@
+import { useTranslation } from "react-i18next";
+import type { SummarizedArticle } from "../../entities/article";
+import { translateCategory, translateSource } from "../i18n/display_names";
+import { formatPublishedAt } from "../i18n/format_published_at";
+
+type ArticleCardProps = {
+	readonly article: SummarizedArticle;
+};
+
+/** 記事1件（タイトル・分類・要約・ソースと公開日時・元記事へのリンク） */
+export const ArticleCard = ({ article }: ArticleCardProps) => {
+	const { t, i18n } = useTranslation();
+
+	return (
+		<article>
+			<h2>{article.title}</h2>
+			{article.matchedCategories.length > 0 && (
+				<ul aria-label={t("article.categories")}>
+					{article.matchedCategories.map((categoryKey) => (
+						<li key={categoryKey}>{translateCategory(t, categoryKey)}</li>
+					))}
+				</ul>
+			)}
+			<p>{article.summaryText}</p>
+			<footer>
+				<span>{translateSource(t, article.source)}</span>
+				<time dateTime={article.publishedAt.toISOString()}>
+					{formatPublishedAt(article.publishedAt, i18n.language)}
+				</time>
+				{/* 元記事は別のタブで開く。noopener で開いた先からこの画面を操作させない */}
+				<a href={article.url} target="_blank" rel="noopener noreferrer">
+					{t("article.openOriginal")}
+				</a>
+			</footer>
+		</article>
+	);
+};
