@@ -1,11 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, test } from "vitest";
 import { createI18n } from "./create_i18n";
 import { translateCategory, translateSource } from "./display_names";
 
 const { t } = createI18n();
 
 describe("translateCategory", () => {
-	it("辞書にある分類のキーを表示名にする", () => {
+	test("辞書にある分類のキーを表示名にする", () => {
 		expect(translateCategory(t, "standoff_missile")).toBe(
 			"スタンドオフミサイル",
 		);
@@ -14,18 +14,18 @@ describe("translateCategory", () => {
 		);
 	});
 
-	it("辞書にない分類のキーは、キーをそのまま返す", () => {
+	test("辞書にない分類のキーは、キーをそのまま返す", () => {
 		expect(translateCategory(t, "new_category")).toBe("new_category");
 	});
 });
 
 describe("translateSource", () => {
-	it("辞書にあるソースのキーを表示名にする", () => {
+	test("辞書にあるソースのキーを表示名にする", () => {
 		expect(translateSource(t, "mod")).toBe("防衛省");
 		expect(translateSource(t, "melco")).toBe("三菱電機");
 	});
 
-	it("辞書にないソースのキーは、キーをそのまま返す", () => {
+	test("辞書にないソースのキーは、キーをそのまま返す", () => {
 		expect(translateSource(t, "new_source")).toBe("new_source");
 	});
 });
