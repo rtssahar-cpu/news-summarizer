@@ -11,6 +11,7 @@ export const ja = {
 		noArticles: "この日の記事はありません",
 		noCategorizedArticles: "分類に当てはまる記事はありません",
 		uncategorized: "その他（{{count}}件）",
+		goToToday: "今日のブリーフへ",
 	},
 	article: {
 		categories: "分類",
