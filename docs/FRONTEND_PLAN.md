@@ -194,7 +194,20 @@ AIがコードを書き、人間がレビューする前提で、脆弱性とス
      - `BriefContent`: `useDailyBrief` の状態（その日の記事全体の取得の状態）で出し分ける。再読み込みのボタンは
        `ExternalServiceError` のときだけ出す（不具合・入力の誤りは読み直しても直らないため）。どの分類にも当たらないエラーは不具合の文言にする
    - コンポーネントのテストは、テストごとに `createI18n()` を `I18nextProvider` で渡して描画する。CSS Modules のクラス名はテストでは見ない
-7. ⬜ `main.tsx` での組み立て、一番外側の Error Boundary と `unhandledrejection` の受け止め（上記「エラーの扱い」）、`docker compose` での動作確認
+7. ✅ `main.tsx` での組み立て、一番外側の Error Boundary と `unhandledrejection` の受け止め（上記「エラーの扱い」）、`docker compose` での動作確認
+   - 日付は URL の `?date=YYYY-MM-DD` で持つ（2026-12-16にユーザーと合意）。ルーターのライブラリは入れず、`useBriefDateFromUrl`
+     （`src/interface_adapters/hooks/`）が `pushState`・`popstate` を扱う。日付の移動は履歴に積み、ブラウザの「戻る」で前の日付に戻る。
+     `?date=` 以外のパラメーターは残す
+   - 日付がなければ日本時間の今日。形式が違う・実在しない日付（空の `?date=` を含む）と今日より先の日付（`FutureBriefDateError`）は
+     入力の誤りとして、見出しを出さずに「日付の指定が正しくありません」と「今日のブリーフへ」のリンクを出す（2026-12-16にユーザーと合意）。
+     判定は entities の `resolveBriefDate`。「今日」は `calendarDateInJapan(new Date())` で `main.tsx` がページを開いた時点で決める
+     （開いたまま日付が変わったら、読み込み直すまで翌日へは進めない）
+   - `BriefPage` が日付で出し分け、`useDailyBrief` は日付が決まったあとの `DailyBriefView` の中で呼ぶ（フックを条件付きで呼ばないため）
+   - 予想していないエラーの受け皿は `UnexpectedErrorGuard`（`src/interface_adapters/components/`）。Error Boundary は自前のクラス
+     （新しい依存なし。2026-12-16にユーザーと合意）で、`unhandledrejection` と合わせて画面全体を「不具合が起きました」に置き換える。
+     イベントハンドラーの中で同期的に投げたエラー（`window` の `error`）は受け止めていない（今の画面にはそのような処理がないため）
+   - API の URL は `main.tsx` の `/api`（Vite の proxy を通す）。本番の公開（CORS）のときに環境変数へ移す
+   - 2026-12-18に `docker compose` で起動し、ブラウザで画面の表示を確認済み
 
 段階2: AIとの対話（バックエンドの `docs/BACKEND_PLAN.md` のステップ7が済んでから）
 
