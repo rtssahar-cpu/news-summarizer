@@ -1,14 +1,36 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { I18nextProvider } from "react-i18next";
+import { calendarDateInJapan } from "./entities/calendar_date";
+import { BriefPage } from "./interface_adapters/components/brief_page";
+import { UnexpectedErrorGuard } from "./interface_adapters/components/unexpected_error_guard";
+import { createFetchSummarizedArticleReader } from "./interface_adapters/gateways/fetch_summarized_article_reader";
+import { createI18n } from "./interface_adapters/i18n/create_i18n";
+import { createLoadDailyBrief } from "./use_cases/daily_brief";
+
+// API へは Vite の proxy（vite.config.ts）を通す。本番の公開（CORS）のときに環境変数へ移す
+const API_BASE_URL = "/api";
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {
 	throw new Error("Root element not found");
 }
 
-// 画面のコンポーネントはロードマップ6で作り、7でここに組み立てる
+// 組み立て（DI）はここで1回だけ行い、同じインスタンスを渡し続ける（作り直すと読み込み直すため）
+const i18n = createI18n();
+const loadDailyBrief = createLoadDailyBrief(
+	// `fetch` をそのまま渡すと this が外れるため、関数で包む
+	createFetchSummarizedArticleReader((url) => fetch(url), API_BASE_URL),
+);
+// 「今日」は開いた時点で決める（開いたまま日付が変わったら、読み込み直すと翌日へ進めるようになる）
+const today = calendarDateInJapan(new Date());
+
 createRoot(rootElement).render(
 	<StrictMode>
-		<main />
+		<I18nextProvider i18n={i18n}>
+			<UnexpectedErrorGuard>
+				<BriefPage loadDailyBrief={loadDailyBrief} today={today} />
+			</UnexpectedErrorGuard>
+		</I18nextProvider>
 	</StrictMode>,
 );
