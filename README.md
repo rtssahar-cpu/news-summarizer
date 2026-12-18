@@ -6,7 +6,7 @@
 - 設計・計画: `docs/PROJECT_PLAN.md`（全体）、`docs/BACKEND_PLAN.md`、`docs/FRONTEND_PLAN.md`、`docs/INFRA_PLAN.md`
 - 開発のルール: `CLAUDE.md`
 
-> **フロントエンドは実装中です。** 画面はまだ空です（`docs/FRONTEND_PLAN.md` のロードマップ参照）。
+> **フロントエンドは実装中です。** 防衛ブリーフの画面（日付の移動を含む）まで動きます。AIとの対話はこれから実装します（`docs/FRONTEND_PLAN.md` のロードマップ参照）。
 
 ---
 
