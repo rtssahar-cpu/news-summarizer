@@ -18,6 +18,7 @@ export const ja = {
 		openOriginal: "元記事を開く",
 	},
 	chat: {
+		heading: "AIに質問",
 		question: "AIへの質問",
 		questionPlaceholder: "このブリーフについて質問する",
 		questionTooLong:
