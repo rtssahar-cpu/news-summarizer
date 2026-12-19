@@ -1,0 +1,21 @@
+.turn {
+	padding-block: 0.75rem;
+}
+
+/* 質問は入力したときの改行を残す。左右は論理プロパティで書き、質問を行末側に寄せる */
+.question {
+	inline-size: fit-content;
+	max-inline-size: 85%;
+	margin-block: 0 0.5rem;
+	margin-inline: auto 0;
+	padding: 0.5rem 0.75rem;
+	border-radius: 0.75rem;
+	background-color: #e8eef7;
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+}
+
+.stopped {
+	color: #555555;
+	font-size: 0.85rem;
+}
