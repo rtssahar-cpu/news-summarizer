@@ -81,5 +81,9 @@ AIと翻訳ツールの質を比べるため、Azure Translatorを使えるよ�
    - 無料枠（F0。月200万文字まで）を使い、`news-summarizer-rg` に置く。有料の価格レベルにはしない
    - リソースプロバイダー `Microsoft.CognitiveServices` は登録済み、東日本リージョンでF0を選べることを確認した
    - キーはTerraformの出力（output）にしない（stateには他のシークレットと同じく平文で入る）
-2. ⬜ `terraform apply`（ユーザーが実行する）。作成できたら、構成図のTranslatorとdev-vmからの線を破線から実線に変える
-3. ⬜ キーをdev-vmのリポジトリ外のファイル（権限600）に置き、短い文を1つ翻訳して動作を確認する（キーの値は画面に表示しない）
+2. ✅ `terraform apply`（2026-12-19にユーザーが実行。apply後の `plan` は差分0件）
+3. ✅ キーの配置と動作確認（2026-12-19。短い文を1つ、英語とヘブライ語に翻訳できた）
+   - キーはdev-vmの `~/.config/news-summarizer/translator.env`（権限600）に置いた。作成は
+     `infra/scripts/create-translator-env.sh`（値は画面に表示しない）。使う前に `source` で読み込む
+   - 変数は `AZURE_TRANSLATOR_KEY`・`AZURE_TRANSLATOR_REGION`・`AZURE_TRANSLATOR_ENDPOINT`。APIの呼び出しには、キーのほかに
+     リージョンのヘッダー（`Ocp-Apim-Subscription-Region`）も付ける。1回の呼び出しで複数の言語に訳せる（`to=en&to=he`）
