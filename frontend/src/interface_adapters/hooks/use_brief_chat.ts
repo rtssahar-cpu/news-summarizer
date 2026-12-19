@@ -14,6 +14,10 @@ export type UseBriefChatResult = {
 	readonly turns: BriefChatState;
 	/** AIに質問する。回答中は何もしない */
 	readonly ask: (question: ChatQuestion) => void;
+	/** 回答を途中で止める。届いた分は会話に残す。回答中でなければ何もしない */
+	readonly stop: () => void;
+	/** 最後の質問が失敗したとき、同じ内容で送り直す。失敗していなければ何もしない */
+	readonly retry: () => void;
 };
 
 /** 回答を届いた順に知らせる。中断したあとは何も知らせない。ApplicationError 以外（不具合）は投げる */
@@ -48,6 +52,8 @@ const receiveAnswer = async (
 
 /**
  * 指定した日のブリーフについての会話を持ち、AIの回答を少しずつ受け取る。
+ * 会話は日付ごとに分けるため、使うコンポーネントには日付を `key` に渡し、日付が変わったら作り直すこと
+ * （作り直すと受信が止まり、会話は空に戻る）。
  * 画面を閉じたら受信を止める。ApplicationError 以外のエラーは Error Boundary に任せる
  */
 export const useBriefChat = (
@@ -68,25 +74,51 @@ export const useBriefChat = (
 		throw unexpected.error;
 	}
 
-	const ask = (question: ChatQuestion) => {
+	const send = (
+		{ question, model, effort }: ChatQuestion,
+		startAction: BriefChatAction,
+	) => {
 		if (answeringRef.current !== null) {
 			return;
 		}
 		const abortController = new AbortController();
 		const { signal } = abortController;
 		answeringRef.current = abortController;
-		dispatch({ type: "asked", question });
+		dispatch(startAction);
 		const history = toChatHistory(turns);
 		void receiveAnswer(
-			() => askBriefQuestion({ ...question, date, history }, signal),
+			() =>
+				askBriefQuestion({ question, model, effort, date, history }, signal),
 			signal,
 			dispatch,
 		)
 			.catch((error: unknown) => setUnexpected({ error }))
 			.finally(() => {
-				answeringRef.current = null;
+				// 停止してすぐ次の質問を送ったときに、次の質問の分を消さない
+				if (answeringRef.current === abortController) {
+					answeringRef.current = null;
+				}
 			});
 	};
 
-	return { turns, ask };
+	const ask = (question: ChatQuestion) =>
+		send(question, { type: "asked", question });
+
+	const retry = () => {
+		const lastTurn = turns.at(-1);
+		if (lastTurn?.progress.status === "failed") {
+			send(lastTurn, { type: "retried" });
+		}
+	};
+
+	const stop = () => {
+		if (answeringRef.current === null) {
+			return;
+		}
+		answeringRef.current.abort();
+		answeringRef.current = null;
+		dispatch({ type: "answerEnded", progress: { status: "stopped" } });
+	};
+
+	return { turns, ask, stop, retry };
 };

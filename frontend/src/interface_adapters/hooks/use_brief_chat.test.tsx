@@ -1,7 +1,10 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, render, renderHook } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import type { CalendarDate } from "../../entities/calendar_date";
+import {
+	type CalendarDate,
+	formatCalendarDate,
+} from "../../entities/calendar_date";
 import type { AskBriefQuestion } from "../../use_cases/ask_brief_question";
 import {
 	BriefChatUnavailableError,
@@ -13,6 +16,7 @@ import type { ChatQuestion } from "./brief_chat_state";
 import { useBriefChat } from "./use_brief_chat";
 
 const NOV_30: CalendarDate = { year: 2026, month: 11, day: 30 };
+const DEC_1: CalendarDate = { year: 2026, month: 12, day: 1 };
 const QUESTION: ChatQuestion = {
 	question: "要点は？",
 	model: "sonnet",
@@ -56,6 +60,22 @@ const createControllableAsk = () => {
 
 const renderBriefChat = (askBriefQuestion: AskBriefQuestion) =>
 	renderHook(() => useBriefChat(askBriefQuestion, NOV_30));
+
+/** 会話の件数を表示し、押すと質問を送るだけのコンポーネント */
+const ChatProbe = ({
+	askBriefQuestion,
+	date,
+}: {
+	readonly askBriefQuestion: AskBriefQuestion;
+	readonly date: CalendarDate;
+}) => {
+	const { turns, ask } = useBriefChat(askBriefQuestion, date);
+	return (
+		<button type="button" onClick={() => ask(QUESTION)}>
+			{turns.length}
+		</button>
+	);
+};
 
 describe("useBriefChat", () => {
 	afterEach(() => {
@@ -177,5 +197,86 @@ describe("useBriefChat", () => {
 		expect(signal?.aborted).toBe(false);
 		unmount();
 		expect(signal?.aborted).toBe(true);
+	});
+
+	test("停止すると受信を中断し、届いた分を残す。遅れて届いた文字は足さない", async () => {
+		const { askBriefQuestion, control } = createControllableAsk();
+		const { result } = renderBriefChat(askBriefQuestion);
+		act(() => result.current.ask(QUESTION));
+		await control(0, (answer) => answer.enqueue("途中"));
+		act(() => result.current.stop());
+		expect(askBriefQuestion.mock.calls[0]?.[1].aborted).toBe(true);
+		await control(0, (answer) => answer.enqueue("遅れ"));
+		expect(result.current.turns).toEqual([
+			{ ...QUESTION, answer: "途中", progress: { status: "stopped" } },
+		]);
+	});
+
+	test("停止してすぐ次の質問を送っても、前の受信の終わりに影響されない", async () => {
+		const { askBriefQuestion, control } = createControllableAsk();
+		const { result } = renderBriefChat(askBriefQuestion);
+		act(() => result.current.ask(QUESTION));
+		act(() => result.current.stop());
+		act(() => result.current.ask(NEXT_QUESTION));
+		expect(askBriefQuestion.mock.lastCall?.[0].history).toEqual([]);
+		await control(0, (answer) => answer.close());
+		// 次の質問は回答中のままなので、さらに送ることはできず、止めることはできる
+		act(() => result.current.ask(QUESTION));
+		expect(askBriefQuestion).toHaveBeenCalledTimes(2);
+		act(() => result.current.stop());
+		expect(askBriefQuestion.mock.lastCall?.[1].aborted).toBe(true);
+	});
+
+	test("再送すると、失敗した分を置き換えて同じ内容を送り直す", async () => {
+		const { askBriefQuestion, control } = createControllableAsk();
+		const { result } = renderBriefChat(askBriefQuestion);
+		act(() => result.current.ask(QUESTION));
+		await control(0, (answer) =>
+			answer.error(new BriefChatUnavailableError("HTTP 503")),
+		);
+		act(() => result.current.retry());
+		expect(askBriefQuestion).toHaveBeenCalledTimes(2);
+		expect(askBriefQuestion).toHaveBeenLastCalledWith(
+			{ ...QUESTION, date: NOV_30, history: [] },
+			expect.any(AbortSignal),
+		);
+		await control(1, (answer) => {
+			answer.enqueue("回答");
+			answer.close();
+		});
+		expect(result.current.turns).toEqual([
+			{ ...QUESTION, answer: "回答", progress: { status: "completed" } },
+		]);
+	});
+
+	test("回答が終わったあとの停止・再送は何もしない", async () => {
+		const { askBriefQuestion, control } = createControllableAsk();
+		const { result } = renderBriefChat(askBriefQuestion);
+		act(() => result.current.ask(QUESTION));
+		await control(0, (answer) => answer.close());
+		const completedTurns = result.current.turns;
+		act(() => {
+			result.current.stop();
+			result.current.retry();
+		});
+		expect(askBriefQuestion).toHaveBeenCalledOnce();
+		expect(result.current.turns).toBe(completedTurns);
+	});
+
+	test("日付を key にして作り直すと、受信が止まり会話が空に戻る", () => {
+		const { askBriefQuestion } = createControllableAsk();
+		const renderProbe = (date: CalendarDate) => (
+			<ChatProbe
+				key={formatCalendarDate(date)}
+				askBriefQuestion={askBriefQuestion}
+				date={date}
+			/>
+		);
+		const { getByRole, rerender } = render(renderProbe(NOV_30));
+		act(() => getByRole("button").click());
+		expect(getByRole("button").textContent).toBe("1");
+		rerender(renderProbe(DEC_1));
+		expect(getByRole("button").textContent).toBe("0");
+		expect(askBriefQuestion.mock.calls[0]?.[1].aborted).toBe(true);
 	});
 });

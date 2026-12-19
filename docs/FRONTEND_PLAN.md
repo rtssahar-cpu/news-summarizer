@@ -224,7 +224,17 @@ AIがコードを書き、人間がレビューする前提で、脆弱性とス
    - 404（記事が0件の日、`ANTHROPIC_API_KEY` がなくAPIが登録されていないとき）も不具合として扱う。記事が0件の日は、
      ステップ10で質問欄を出さない（2026-12-19にユーザーと合意）
    - 2026-12-19に、バックエンドの本物のcontroller（AIだけ偽物）とつないで、回答・上限・404・503・途中の失敗・中断を確認済み
-9. ⬜ interface_adapters: 会話の状態を扱うフック（`useReducer`）
+9. ✅ interface_adapters: 会話の状態を扱うフック `useBriefChat`（`src/interface_adapters/hooks/`。仕様は2026-12-19にユーザーと合意）
+   - 会話の変わり方は純粋関数の `briefChatReducer`（`brief_chat_state.ts`）、通信と中断は `useBriefChat` に分ける
+   - 会話は質問と回答の組で持ち、回答の状態は `answering` / `completed` / `stopped` / `failed`（`ApplicationError`）の4つ。
+     モデルと考える量は質問ごとに持つ
+   - AIに送る履歴は `completed` の組だけ。停止・失敗した質問は、画面には残すが履歴には含めない
+   - 回答中は次の質問を送れない。`stop` で止めると、届いた分を残す
+   - 失敗したら質問と届いた分を残し、`retry` で同じ内容（モデル・考える量も）を送り直す。失敗した分は新しい回答に置き換わる。
+     送り直せるのは最後の質問だけ
+   - 日付を移動したら会話を消す。フックの中では消さないため、**対話欄のコンポーネントに日付を `key` で渡して作り直す**
+     （ステップ10・11で必ず行う。渡し忘れると、前の日付の会話が履歴として送られる）
+   - `ApplicationError` 以外のエラーは、`useDailyBrief` と同じく描画中に投げて Error Boundary に任せる
 10. ⬜ interface_adapters: 対話欄のコンポーネント（メッセージ・入力欄・Markdownの表示）
 11. ⬜ interface_adapters: PC（右側の開閉・幅の変更）とスマホ（全画面）のレイアウト
 
