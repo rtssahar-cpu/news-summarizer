@@ -76,10 +76,10 @@ news-summarizerのAzureリソースをTerraformで管理するためのルール
 
 AIと翻訳ツールの質を比べるため、Azure Translatorを使えるようにする（2026-12-19にユーザーと合意）。
 
-1. ⬜ `infra/` にAzure Translatorのリソースを追加する（Terraformのコードと、`plan` での確認）
+1. ✅ `infra/` にAzure Translatorのリソースを追加する（2026-12-19。`translator.tf` の `news-summarizer-translator`。
+   `plan` は追加1件のみで、既存リソースの変更・削除なし）
    - 無料枠（F0。月200万文字まで）を使い、`news-summarizer-rg` に置く。有料の価格レベルにはしない
-   - dev-vmのマネージドIDの権限は `news-summarizer-rg` だけのため、サブスクリプションでリソースプロバイダー
-     `Microsoft.CognitiveServices` が登録済みかを先に確認する（未登録なら、ユーザーがPortalで登録する）
-   - 構成図（`docs/architecture.drawio`）も同じPRで更新する
-2. ⬜ `terraform apply`（ユーザーが実行する）
+   - リソースプロバイダー `Microsoft.CognitiveServices` は登録済み、東日本リージョンでF0を選べることを確認した
+   - キーはTerraformの出力（output）にしない（stateには他のシークレットと同じく平文で入る）
+2. ⬜ `terraform apply`（ユーザーが実行する）。作成できたら、構成図のTranslatorとdev-vmからの線を破線から実線に変える
 3. ⬜ キーをdev-vmのリポジトリ外のファイル（権限600）に置き、短い文を1つ翻訳して動作を確認する（キーの値は画面に表示しない）
