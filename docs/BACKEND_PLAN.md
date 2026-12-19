@@ -146,16 +146,44 @@ DBへの保存・読み出し（`SqlAlchemyArticleRepository` / `SqlAlchemyArtic
    - ✅ 6-5. frameworks: `asgi.py` でのSession・ユースケースの組み立て（`provide_summarized_article_lister` と、
      `create_app(app_version, provide_lister)` での例外ハンドラー・ルーターの登録。`feat/phase1-articles-api-wiring`）
    - ✅ 6-6. 本ドキュメントの更新（実装状況・注意点。ローカルでの動作確認の結果は「APIエンドポイントの方針」参照）
-7. ⬜ ブリーフについてAIと対話するAPI（フロントエンドの右側の対話欄から呼ぶ。2026-11-30にユーザーと合意。
+7. ✅ ブリーフについてAIと対話するAPI（フロントエンドの右側の対話欄から呼ぶ。2026-11-30にユーザーと合意。
    画面側は `docs/FRONTEND_PLAN.md` の「防衛ブリーフ画面」参照）
    - 方針: その日の要約一覧（`ArticleSummaryReader`）と会話の履歴をClaudeに渡して答えさせる。要約（DB）は書き換えない。
      会話の履歴はフロントエンドが毎回送り、DBには保存しない。回答はSSEで少しずつ返す
    - 料金がかかるAPIのため、**認証（`docs/PROJECT_PLAN.md` のE）が済むまで本番には出さず、ローカルだけで使う**。
-     質問の文字数・履歴の件数に上限を設ける。モデルは要約と同じSonnet 5.5を基本とし、実装時に料金を見積もって決める
-   - ⬜ 7-1. use_cases: 対話のポート（Protocol）と、その日の要約を読んで質問に答えるユースケース
-   - ⬜ 7-2. gateway: Claudeによる実装（クライアントを注入。`claude_article_analyzer.py` と同じ形。APIのエラーの変換を含む）
-   - ⬜ 7-3. controller: `POST /briefs/{date}/chat`（SSEで応答）・リクエストのスキーマ（文字数・件数の上限）
-   - ⬜ 7-4. frameworks: `asgi.py` での組み立て。APIサーバーに `ANTHROPIC_API_KEY` を渡す（今は日次のJobだけが持つ）
+     質問の文字数・履歴の件数に上限を設ける。モデルは利用者が質問ごとにHaiku 5.5・Sonnet 5.5・
+     Opus 5.5から選べるようにし、考える量（effort）も `low` / `medium` / `high` から選べるようにする
+     （2026-12-18にユーザーの要望。`xhigh` / `max` は対話には待ち時間と料金が大きすぎるため選択肢に入れない）。
+     月額の概算（1日5問・キャッシュなし・記事10〜40件の日）はHaiku 約$0.2〜0.5、Sonnet 約$4〜9、Opus 約$8〜18
+   - ✅ 7-1. use_cases: 対話のポート（Protocol）と、その日の要約を読んで質問に答えるユースケース
+     - ✅ 7-1a. ポート `BriefChatResponder`（`brief_chat_responder.py` の `stream_answer`）と、回答の失敗を表す例外
+       （`errors.py` の `BriefChatUnavailableError` / `BriefChatRequestError`。`feat/brief-chat-port`）
+     - ✅ 7-1b. その日の要約を読んで質問に答えるユースケース（`answer_brief_question.py` の `BriefQuestionAnswerer`）。
+       要約が0件の日はAIを呼ばず `BriefNotFoundError` とする（料金をかけず、記事にない内容を答えさせないため。
+       2026-12-18にユーザーと合意）
+   - ✅ 7-2. gateway: Claudeによる実装（クライアントを注入。`claude_article_analyzer.py` と同じ形。APIのエラーの変換を含む）
+     - ✅ 7-2a. プロンプトの組み立て（`brief_chat_prompt.py` の `build_chat_system_prompt` / `build_chat_messages`）。
+       ブリーフにない用語・背景等は一般知識で答えてよいが、「ブリーフにはない情報」と明記させる（2026-12-18にユーザーと合意）
+     - ✅ 7-2b. モデルと考える量の選択（`brief_chat_responder.py` の `ChatModel` / `ThinkingEffort` をまとめた
+       `AnswerSettings`。ポートとユースケースの引数に追加）
+     - ✅ 7-2c. `ChatModel` とClaudeのモデルIDの対応・APIの呼び出し・エラーの変換（`claude_brief_chat_responder.py` の
+       `ClaudeBriefChatResponder`）。要約一覧（システムプロンプト）はキャッシュさせ、トークン数を質問ごとにINFOログに出す。
+       回答の途中のエラーは、SDKが種類によらずステータス200の `APIStatusError` にするため、`BriefChatUnavailableError` とする
+   - ✅ 7-3. controller: `POST /briefs/{date}/chat`（`brief_chat_controller.py` の `build_brief_chat_router`。SSEで応答）と
+     リクエストのスキーマ（`brief_chat_schemas.py`）。`BriefNotFoundError` は404に変換する
+     - リクエスト: `{"question": "...", "history": [{"role": "user", "text": "..."}, {"role": "assistant", "text": "..."}],
+       "model": "sonnet", "effort": "low"}`。`question` 以外は省略でき、省略時は履歴なし・`sonnet`・`low`
+     - 上限は質問1,000文字・履歴20件・履歴1件10,000文字で、超えたら422（2026-12-18にユーザーと合意）。
+       `history` は質問と回答の組を古い順に並べる（回答に失敗した質問は含めない）。崩れている場合も422
+     - 応答のイベント: `delta`（`{"text": "..."}`。つなげると全文）、最後まで返せたら `done`（`{}`）、
+       途中で失敗したら `error`（`{"detail": "..."}`）。`done` も `error` もなく切れた場合は、失敗として扱うこと
+     - 回答の最初の1つが届く前のエラーは、SSEではなく通常のエラー応答（404・500・503のJSON）で返る
+   - ✅ 7-4. frameworks: `asgi.py` での組み立て（`build_answerer_provider`）。環境変数 `ANTHROPIC_API_KEY` がある場合だけ
+     対話のAPIを登録する。本番のAPIサーバーにはキーを渡していない（日次のJobだけが持つ）ため、本番では404になる。
+     認証（E）ができたら、Terraformで本番のAPIサーバーにもキーを渡して有効にする
+     - ローカルでの動作確認（2026-12-19、`docker compose`、要約35件の日）: 3問とも `done` まで届いた。要約一覧は約16,200トークンで、
+       続けて質問した2問目はすべてキャッシュから読み出された。料金は1問目が約$0.046、2問目が約$0.007（いずれもSonnet 5.5・`low`）、
+       Haiku 5.5・`medium` が約$0.002。最初の文字が届くまで約1〜3秒
 8. ⬜ 多言語対応（日本語・英語・ヘブライ語。フロントエンドの段階3と合わせて行う。2026-12-01にユーザーと合意。
    画面側は `docs/FRONTEND_PLAN.md` の「多言語対応の方針」参照）
    - 要約・記事のタイトルの翻訳は、**毎朝の日次処理で3言語をまとめて作ってDBに保存する**方針（画面がすぐ表示でき、料金も
@@ -552,13 +580,16 @@ RSSでお知らせ一覧を取得→PDFテキスト抽出、という経路で�
 
 ```
 ApplicationError（基底）
+ ├── BriefNotFoundError（指定した日に要約した記事がない。障害ではないため、どちらにも分類しない）
  ├── ExternalServiceError（外部起因 → WARN。放置 or リトライ。通知しない）
  │     ├── ArticleSourceUnavailableError   ソース全体から取得できない（一覧ページの取得失敗、本文がすべて一時的な失敗等）
  │     ├── ArticleContentUnavailableError  個別記事の本文を取得・抽出できない（PDFの破損等）
- │     └── ArticleAnalysisUnavailableError 個別記事をAIで分析できない（429・5xx・通信エラー、拒否・出力上限、本文が長すぎる）
+ │     ├── ArticleAnalysisUnavailableError 個別記事をAIで分析できない（429・5xx・通信エラー、拒否・出力上限、本文が長すぎる）
+ │     └── BriefChatUnavailableError       ブリーフについての質問にAIで回答できない（429・5xx・通信エラー、拒否等）
  └── InternalError（自分起因 → ERROR。コードを直す。通知する）
        ├── SourceStructureChangedError     取得元のページ構造が想定と異なる（本文の取得がすべて3xx・4xx・抽出失敗を含む場合も）
        ├── ArticleAnalysisRequestError     分析サービスがリクエスト自体を受け付けない（認証エラー・400）
+       ├── BriefChatRequestError           対話のサービスがリクエスト自体を受け付けない（認証エラー・400）
        └── ArticleStorageError             記事の保存先（DB）の読み書きに失敗した（保存済みかの確認・保存）
 ```
 
@@ -578,7 +609,8 @@ ApplicationError（基底）
   処理を継続する
 - **ソース単位の失敗**（`ArticleSourceUnavailableError`、`SourceStructureChangedError`）: 握りつぶさず上位へ伝搬させる
 - **APIのエラーレスポンス**: FastAPIの例外ハンドラー（`app/interface_adapters/controllers/error_handlers.py`）で
-  `ApplicationError` をHTTPレスポンスに変換する。`ExternalServiceError` は503・WARN、それ以外は500・ERROR。
+  `ApplicationError` をHTTPレスポンスに変換する。`BriefNotFoundError` は404、`ExternalServiceError` は503・WARN、
+  それ以外は500・ERROR。
   本文は `{"detail": "..."}` の固定の文言とし、エラーの内容（DBのエラー等）は外に出さずログにだけ出す（2026-11-25にユーザーと合意）。
   アプリへの登録は `asgi.py` で行う（ステップ6-5）
   - 想定外の例外（`TypeError` 等）も、`Exception` のハンドラーで500・同じ形の `{"detail": "..."}` にそろえる（フロントエンドが
