@@ -71,3 +71,15 @@ news-summarizerのAzureリソースをTerraformで管理するためのルール
    - 成功（所要約3分）。8ソースで各5件、計40件をNeonに保存した（`analysis_failed` は0件）
    - ログはLog Analyticsの `ContainerAppConsoleLogs_CL`（`ContainerJobName_s == 'news-summarizer-daily-job'`）で見られる。
      ただし今回は一部の行（ソースごとの処理結果の一部）が届いていなかったため、件数はNeonで確認した
+
+## 進捗（翻訳の比較。`docs/BACKEND_PLAN.md` の多言語対応 8-1）
+
+AIと翻訳ツールの質を比べるため、Azure Translatorを使えるようにする（2026-12-19にユーザーと合意）。
+
+1. ⬜ `infra/` にAzure Translatorのリソースを追加する（Terraformのコードと、`plan` での確認）
+   - 無料枠（F0。月200万文字まで）を使い、`news-summarizer-rg` に置く。有料の価格レベルにはしない
+   - dev-vmのマネージドIDの権限は `news-summarizer-rg` だけのため、サブスクリプションでリソースプロバイダー
+     `Microsoft.CognitiveServices` が登録済みかを先に確認する（未登録なら、ユーザーがPortalで登録する）
+   - 構成図（`docs/architecture.drawio`）も同じPRで更新する
+2. ⬜ `terraform apply`（ユーザーが実行する）
+3. ⬜ キーをdev-vmのリポジトリ外のファイル（権限600）に置き、短い文を1つ翻訳して動作を確認する（キーの値は画面に表示しない）
