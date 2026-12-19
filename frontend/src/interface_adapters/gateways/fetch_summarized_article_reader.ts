@@ -10,17 +10,13 @@ import {
 } from "../../use_cases/errors";
 import type { SummarizedArticleReader } from "../../use_cases/summarized_article_reader";
 import { parseArticleListResponse } from "./article_api_response";
+import { isTemporarilyUnavailable } from "./http_status";
 
 /**
  * HTTP の GET を行う関数。本番ではブラウザの `fetch` を、テストでは偽の実装を注入する。
  * `window.fetch` をそのまま渡すと this が外れて失敗するため、`(url) => fetch(url)` の形で渡す
  */
 export type HttpGet = (url: string) => Promise<Response>;
-
-// 時間をおけば直る見込みがある状態（ゲートウェイの障害・メンテナンス中・タイムアウト）
-const TEMPORARILY_UNAVAILABLE_STATUSES: ReadonlySet<number> = new Set([
-	502, 503, 504,
-]);
 
 const requestArticles = async (
 	httpGet: HttpGet,
@@ -29,7 +25,7 @@ const requestArticles = async (
 	const response = await httpGet(url).catch((error: unknown) => {
 		throw new ArticleApiUnavailableError(undefined, { cause: error });
 	});
-	if (TEMPORARILY_UNAVAILABLE_STATUSES.has(response.status)) {
+	if (isTemporarilyUnavailable(response.status)) {
 		throw new ArticleApiUnavailableError(response.status);
 	}
 	if (!response.ok) {
