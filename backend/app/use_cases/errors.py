@@ -1,3 +1,6 @@
+from datetime import date
+
+
 class ApplicationError(Exception):
     """アプリケーション内で発生する、上位層が扱うべき例外の基底クラス。
 
@@ -59,6 +62,36 @@ class ArticleAnalysisRequestError(InternalError):
 
     def __init__(self, reason: str) -> None:
         super().__init__(f"分析サービスがリクエストを受け付けません: {reason}")
+        self.reason = reason
+
+
+class BriefNotFoundError(ApplicationError):
+    """指定した日に要約した記事がなく、ブリーフが存在しないことを表す。
+
+    障害ではなく、対象の日付を変えれば解決するため、外部起因・自分起因のどちらにも分類しない。
+    """
+
+    def __init__(self, day: date) -> None:
+        super().__init__(f"{day.isoformat()} に要約した記事がありません")
+        self.day = day
+
+
+class BriefChatUnavailableError(ExternalServiceError):
+    """ブリーフについての質問にAIで回答できないことを表す（APIの一時的な障害、応答の拒否等）。"""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"質問に回答できません: {reason}")
+        self.reason = reason
+
+
+class BriefChatRequestError(InternalError):
+    """対話のサービスがリクエスト自体を受け付けないことを表す（認証エラー、不正なリクエスト等）。
+
+    質問し直しても同じく失敗するため、設定やコードを修正する。
+    """
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"対話のサービスがリクエストを受け付けません: {reason}")
         self.reason = reason
 
 
