@@ -211,7 +211,19 @@ AIがコードを書き、人間がレビューする前提で、脆弱性とス
 
 段階2: AIとの対話（バックエンドの `docs/BACKEND_PLAN.md` のステップ7が済んでから）
 
-8. ⬜ use_cases・gateway: 対話のポートと、SSEを読む実装
+8. ✅ use_cases・gateway: 対話のポートと、SSEを読む実装（`main.tsx` での組み立ては、画面ができるステップ10・11で行う）
+   - ポートは `BriefChatResponder`（`src/use_cases/brief_chat_responder.ts`）。回答は `AsyncIterable<string>` で少しずつ返る。
+     履歴は質問と回答の組で持つ（APIは組の崩れた履歴を422にするため）。`signal` で中断したときはエラーを投げずに終わるので、
+     最後まで届いたかは呼び出し側が `signal.aborted` で見分ける
+   - 画面からは `createAskBriefQuestion`（`src/use_cases/ask_brief_question.ts`）を使う。質問が空・1,000文字超なら送らずに
+     `InvalidBriefQuestionError`。履歴は新しい10組だけ、回答は先頭の10,000文字だけを送る（画面には全部残す。
+     2026-12-19にユーザーと合意）。文字数はバックエンドと同じく絵文字も1文字と数える（`countCharacters`）
+   - gateway は `createFetchBriefChatResponder`（HTTPの通信）と `readBriefChatAnswer`（SSEの読み取り）。502・503・504・通信の失敗・
+     `error` イベント・`done` のない切断は `BriefChatUnavailableError`、500・4xxは `UnexpectedBriefChatStatusError`、
+     応答の形の不正は `InvalidBriefChatResponseError`
+   - 404（記事が0件の日、`ANTHROPIC_API_KEY` がなくAPIが登録されていないとき）も不具合として扱う。記事が0件の日は、
+     ステップ10で質問欄を出さない（2026-12-19にユーザーと合意）
+   - 2026-12-19に、バックエンドの本物のcontroller（AIだけ偽物）とつないで、回答・上限・404・503・途中の失敗・中断を確認済み
 9. ⬜ interface_adapters: 会話の状態を扱うフック（`useReducer`）
 10. ⬜ interface_adapters: 対話欄のコンポーネント（メッセージ・入力欄・Markdownの表示）
 11. ⬜ interface_adapters: PC（右側の開閉・幅の変更）とスマホ（全画面）のレイアウト
