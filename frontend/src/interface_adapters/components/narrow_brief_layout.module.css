@@ -1,0 +1,43 @@
+/* 右下のボタンが最後の記事に重ならないよう、ページの末尾に場所を空ける */
+.openButtonSpace {
+	block-size: 5rem;
+}
+
+/* env() は、iPhoneの画面下の操作バーを避けるため */
+.openButton {
+	position: fixed;
+	inset-block-end: calc(1rem + env(safe-area-inset-bottom));
+	inset-inline-end: 1rem;
+	padding: 0.75rem 1.25rem;
+	border: none;
+	border-radius: 999px;
+	background-color: #2b5797;
+	color: #ffffff;
+	font: inherit;
+	box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
+}
+
+/* ブラウザの初期値（中央に小さく出す）を打ち消して全画面にする。
+   display は指定しない（閉じているときも表示されてしまうため） */
+.dialog {
+	box-sizing: border-box;
+	inline-size: 100%;
+	max-inline-size: none;
+	block-size: 100dvh;
+	max-block-size: none;
+	margin: 0;
+	padding-block: 0 1rem;
+	padding-inline: 1rem;
+	border: none;
+	overscroll-behavior: contain;
+}
+
+/* 会話が長くてもすぐ閉じられるよう、スクロールしても上端に残す */
+.closeBar {
+	position: sticky;
+	inset-block-start: 0;
+	display: flex;
+	justify-content: flex-end;
+	padding-block: 0.75rem;
+	background-color: #ffffff;
+}
