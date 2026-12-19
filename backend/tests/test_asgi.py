@@ -1,11 +1,14 @@
+import logging
 from collections.abc import Iterator
 from datetime import date
 from unittest.mock import MagicMock, create_autospec, patch
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.frameworks import asgi
-from app.frameworks.asgi import create_app
+from app.frameworks.asgi import build_answerer_provider, create_app
+from app.use_cases.answer_brief_question import BriefQuestionAnswerer
 from app.use_cases.errors import ArticleStorageError
 from app.use_cases.list_summarized_articles import SummarizedArticleLister
 
@@ -48,3 +51,56 @@ def test_provider_closes_session_after_response() -> None:
 
     assert isinstance(lister, SummarizedArticleLister)
     session.__exit__.assert_called_once()
+
+
+def test_chat_endpoint_uses_injected_answerer() -> None:
+    answerer = create_autospec(BriefQuestionAnswerer, instance=True)
+    answerer.answer.return_value = iter(["契約です。"])
+
+    def provide_answerer() -> Iterator[BriefQuestionAnswerer]:
+        yield answerer
+
+    app = create_app("test-sha", asgi.provide_summarized_article_lister, provide_answerer)
+    response = TestClient(app).post("/briefs/2026-12-18/chat", json={"question": "要点は？"})
+
+    assert response.status_code == 200
+    assert "契約です。" in response.text
+
+
+def test_chat_endpoint_does_not_exist_without_answerer() -> None:
+    client = make_client(create_autospec(SummarizedArticleLister, instance=True))
+
+    response = client.post("/briefs/2026-12-18/chat", json={"question": "要点は？"})
+
+    assert response.status_code == 404
+
+
+@pytest.mark.parametrize("api_key", [None, ""])
+def test_answerer_provider_is_not_built_without_api_key(api_key: str | None) -> None:
+    assert build_answerer_provider(api_key) is None
+
+
+def test_answerer_provider_closes_session_after_response() -> None:
+    session = MagicMock()
+    provide_answerer = build_answerer_provider("test-key")
+    assert provide_answerer is not None
+    with patch.object(asgi, "SessionLocal", return_value=session):
+        provider = provide_answerer()
+        answerer = next(provider)
+        session.__exit__.assert_not_called()
+        next(provider, None)
+
+    assert isinstance(answerer, BriefQuestionAnswerer)
+    session.__exit__.assert_called_once()
+
+
+def test_app_info_logs_are_enabled_on_startup() -> None:
+    app_logger = logging.getLogger("app")
+    original_level = app_logger.level
+
+    try:
+        with make_client(create_autospec(SummarizedArticleLister, instance=True)):
+            assert app_logger.level == logging.INFO
+    finally:
+        # ほかのテストのログに影響させないため
+        app_logger.setLevel(original_level)

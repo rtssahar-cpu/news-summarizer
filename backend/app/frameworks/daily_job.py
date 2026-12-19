@@ -7,6 +7,7 @@ import httpx
 from anthropic import Anthropic
 
 from app.frameworks.database import SessionLocal
+from app.frameworks.logging_config import LOG_FORMAT
 from app.interface_adapters.gateways.claude_article_analyzer import ClaudeArticleAnalyzer
 from app.interface_adapters.gateways.hitachi_fetcher import HitachiNewsFetcher
 from app.interface_adapters.gateways.hitachi_news_parser import SOURCE_NAME as HITACHI
@@ -36,7 +37,6 @@ EXIT_SUCCESS = 0
 EXIT_FAILURE = 1
 # 取得元サイトへのHTTPタイムアウト（秒）。PDFの取得もあるため、httpxの既定（5秒）より長くする
 HTTP_TIMEOUT_SECONDS = 30.0
-LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 
 logger = logging.getLogger(__name__)
 
