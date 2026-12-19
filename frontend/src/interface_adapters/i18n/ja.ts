@@ -17,6 +17,16 @@ export const ja = {
 		categories: "分類",
 		openOriginal: "元記事を開く",
 	},
+	chat: {
+		answering: "回答中…",
+		stopped: "回答を停止しました",
+		retry: "再送",
+		externalServiceError:
+			"回答を受け取れませんでした。時間をおいてもう一度お試しください",
+		internalError: "不具合のため回答を受け取れませんでした",
+		invalidInputError:
+			"質問を送れませんでした。質問の内容や長さを直してください",
+	},
 	/** 分類のキー（バックエンドの backend/app/entities/category.py）の表示名 */
 	category: {
 		jp_equipment_new_development: "日本の防衛装備品の新しい動き",
