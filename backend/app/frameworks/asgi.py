@@ -1,19 +1,37 @@
+import logging
 import os
-from collections.abc import Generator
+from collections.abc import AsyncGenerator, Generator
+from contextlib import asynccontextmanager
 
+from anthropic import Anthropic
 from fastapi import FastAPI
 
 from app.frameworks.database import SessionLocal
+from app.frameworks.logging_config import LOG_FORMAT
 from app.interface_adapters.controllers.articles_controller import (
     ListerProvider,
     build_articles_router,
 )
+from app.interface_adapters.controllers.brief_chat_controller import (
+    AnswererProvider,
+    build_brief_chat_router,
+)
 from app.interface_adapters.controllers.error_handlers import register_error_handlers
 from app.interface_adapters.controllers.health_controller import build_health_router
+from app.interface_adapters.gateways.claude_brief_chat_responder import ClaudeBriefChatResponder
 from app.interface_adapters.gateways.sqlalchemy_article_summary_reader import (
     SqlAlchemyArticleSummaryReader,
 )
+from app.use_cases.answer_brief_question import BriefQuestionAnswerer
 from app.use_cases.list_summarized_articles import SummarizedArticleLister
+
+
+@asynccontextmanager
+async def configure_logging_on_startup(_app: FastAPI) -> AsyncGenerator[None, None]:
+    """サーバーの起動時に、自分のアプリのログだけINFOから出す（ライブラリはWARNING以上のまま）。"""
+    logging.basicConfig(format=LOG_FORMAT)
+    logging.getLogger("app").setLevel(logging.INFO)
+    yield
 
 
 def provide_summarized_article_lister() -> Generator[SummarizedArticleLister, None, None]:
@@ -22,12 +40,36 @@ def provide_summarized_article_lister() -> Generator[SummarizedArticleLister, No
         yield SummarizedArticleLister(SqlAlchemyArticleSummaryReader(session))
 
 
-def create_app(app_version: str, provide_lister: ListerProvider) -> FastAPI:
-    """アプリを組み立てる。DBに依存する部分（`provide_lister`）はテストで差し替えられるよう注入する。"""
-    app = FastAPI()
+def build_answerer_provider(anthropic_api_key: str | None) -> AnswererProvider | None:
+    """対話のユースケースを渡す依存関数を作る。APIキーがなければ `None` を返す。"""
+    if not anthropic_api_key:
+        return None
+    # 接続を使い回すため、クライアントはリクエストごとに作らずアプリ全体で共有する
+    responder = ClaudeBriefChatResponder(Anthropic(api_key=anthropic_api_key))
+
+    def provide_brief_question_answerer() -> Generator[BriefQuestionAnswerer, None, None]:
+        with SessionLocal() as session:
+            lister = SummarizedArticleLister(SqlAlchemyArticleSummaryReader(session))
+            yield BriefQuestionAnswerer(lister, responder)
+
+    return provide_brief_question_answerer
+
+
+def create_app(
+    app_version: str,
+    provide_lister: ListerProvider,
+    provide_answerer: AnswererProvider | None = None,
+) -> FastAPI:
+    """アプリを組み立てる。DBやAIに依存する部分（`provide_*`）はテストで差し替えられるよう注入する。
+
+    対話のAPIは料金がかかるため、`provide_answerer` を渡した場合だけ登録する。
+    """
+    app = FastAPI(lifespan=configure_logging_on_startup)
     register_error_handlers(app)
     app.include_router(build_health_router(app_version))
     app.include_router(build_articles_router(provide_lister))
+    if provide_answerer is not None:
+        app.include_router(build_brief_chat_router(provide_answerer))
     return app
 
 
@@ -35,4 +77,6 @@ def create_app(app_version: str, provide_lister: ListerProvider) -> FastAPI:
 app = create_app(
     app_version=os.environ.get("APP_VERSION", "unknown"),
     provide_lister=provide_summarized_article_lister,
+    # 認証ができるまで本番のAPIサーバーにはキーを渡さず、対話のAPIを無効のままにする
+    provide_answerer=build_answerer_provider(os.environ.get("ANTHROPIC_API_KEY")),
 )
