@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytest
 
 from app.use_cases.errors import (
@@ -7,6 +9,9 @@ from app.use_cases.errors import (
     ArticleContentUnavailableError,
     ArticleSourceUnavailableError,
     ArticleStorageError,
+    BriefChatRequestError,
+    BriefChatUnavailableError,
+    BriefNotFoundError,
     ExternalServiceError,
     InternalError,
     SourceStructureChangedError,
@@ -70,6 +75,29 @@ def test_article_storage_error_holds_reason() -> None:
     assert str(error) == "記事の保存先の読み書きに失敗しました: 接続できない"
 
 
+def test_brief_not_found_error_holds_day_and_is_not_a_failure() -> None:
+    error = BriefNotFoundError(day=date(2026, 12, 18))
+
+    assert error.day == date(2026, 12, 18)
+    assert str(error) == "2026-12-18 に要約した記事がありません"
+    assert isinstance(error, ApplicationError)
+    assert not isinstance(error, ExternalServiceError | InternalError)
+
+
+def test_brief_chat_unavailable_error_holds_reason() -> None:
+    error = BriefChatUnavailableError(reason="応答が拒否された")
+
+    assert error.reason == "応答が拒否された"
+    assert str(error) == "質問に回答できません: 応答が拒否された"
+
+
+def test_brief_chat_request_error_holds_reason() -> None:
+    error = BriefChatRequestError(reason="認証エラー")
+
+    assert error.reason == "認証エラー"
+    assert str(error) == "対話のサービスがリクエストを受け付けません: 認証エラー"
+
+
 @pytest.mark.parametrize(
     ("error_class", "category"),
     [
@@ -79,6 +107,8 @@ def test_article_storage_error_holds_reason() -> None:
         (ArticleAnalysisRequestError, InternalError),
         (SourceStructureChangedError, InternalError),
         (ArticleStorageError, InternalError),
+        (BriefChatUnavailableError, ExternalServiceError),
+        (BriefChatRequestError, InternalError),
     ],
 )
 def test_concrete_errors_belong_to_expected_category(
