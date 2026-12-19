@@ -1,5 +1,6 @@
 import { createInstance, type i18n } from "i18next";
 import { en } from "./en";
+import { he } from "./he";
 import { ja } from "./ja";
 
 export const DEFAULT_NAMESPACE = "translation";
@@ -8,6 +9,7 @@ export const DEFAULT_NAMESPACE = "translation";
 export const resources = {
 	ja: { [DEFAULT_NAMESPACE]: ja },
 	en: { [DEFAULT_NAMESPACE]: en },
+	he: { [DEFAULT_NAMESPACE]: he },
 } as const;
 
 /**

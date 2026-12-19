@@ -24,6 +24,7 @@ const listPlaceholders = (
 
 const translations: readonly (readonly [string, Dictionary])[] = [
 	["en", resources.en.translation],
+	["he", resources.he.translation],
 ];
 
 describe.each(translations)("%s の辞書", (language, dictionary) => {
