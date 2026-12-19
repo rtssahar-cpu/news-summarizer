@@ -4,23 +4,23 @@ import {
 	type CalendarDate,
 	formatCalendarDate,
 } from "../../entities/calendar_date";
-import type { AskBriefQuestion } from "../../use_cases/ask_brief_question";
-import { useBriefChat } from "../hooks/use_brief_chat";
+import type { UseBriefChatResult } from "../hooks/use_brief_chat";
 import styles from "./brief_chat_panel.module.css";
 import { ChatQuestionForm } from "./chat_question_form";
 import { ChatTurnItem } from "./chat_turn_item";
 
 type BriefChatPanelProps = {
-	readonly askBriefQuestion: AskBriefQuestion;
-	/** どの日のブリーフについて質問するか。変わると会話は空に戻る */
+	/** 会話とその操作。閉じても会話を残せるよう、外側で useBriefChat を呼んで渡す */
+	readonly chat: UseBriefChatResult;
+	/** どの日のブリーフについて質問するか。変わると書きかけの質問と選択を初期値に戻す */
 	readonly date: CalendarDate;
 };
 
-/** 1つの日付についての会話。日付が変わったら作り直すこと（useBriefChat の説明を参照） */
-const BriefChat = ({ askBriefQuestion, date }: BriefChatPanelProps) => {
+/** ブリーフについてAIと対話する欄。記事が0件の日はAPIが404を返すため、表示しないこと */
+export const BriefChatPanel = ({ chat, date }: BriefChatPanelProps) => {
 	const { t } = useTranslation();
 	const headingId = useId();
-	const { turns, ask, stop, retry } = useBriefChat(askBriefQuestion, date);
+	const { turns, ask, stop, retry } = chat;
 	const lastIndex = turns.length - 1;
 
 	return (
@@ -41,6 +41,7 @@ const BriefChat = ({ askBriefQuestion, date }: BriefChatPanelProps) => {
 				</ol>
 			)}
 			<ChatQuestionForm
+				key={formatCalendarDate(date)}
 				isAnswering={turns.at(-1)?.progress.status === "answering"}
 				onSubmit={ask}
 				onStop={stop}
@@ -48,18 +49,3 @@ const BriefChat = ({ askBriefQuestion, date }: BriefChatPanelProps) => {
 		</section>
 	);
 };
-
-/**
- * ブリーフについてAIと対話する欄。記事が0件の日はAPIが404を返すため、表示しないこと。
- * 前の日付の会話を履歴として送らないよう、日付を key に渡して会話を作り直す
- */
-export const BriefChatPanel = ({
-	askBriefQuestion,
-	date,
-}: BriefChatPanelProps) => (
-	<BriefChat
-		key={formatCalendarDate(date)}
-		askBriefQuestion={askBriefQuestion}
-		date={date}
-	/>
-);

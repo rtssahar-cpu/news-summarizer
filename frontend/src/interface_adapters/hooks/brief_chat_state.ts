@@ -24,7 +24,8 @@ export type BriefChatAction =
 	| { readonly type: "asked"; readonly question: ChatQuestion }
 	| { readonly type: "answerReceived"; readonly text: string }
 	| { readonly type: "answerEnded"; readonly progress: AnswerProgress }
-	| { readonly type: "retried" };
+	| { readonly type: "retried" }
+	| { readonly type: "cleared" };
 
 const startTurn = ({ question, model, effort }: ChatQuestion): ChatTurn => ({
 	question,
@@ -39,6 +40,9 @@ export const briefChatReducer = (
 	state: BriefChatState,
 	action: BriefChatAction,
 ): BriefChatState => {
+	if (action.type === "cleared") {
+		return [];
+	}
 	const lastTurn = state.at(-1);
 	const lastStatus = lastTurn?.progress.status;
 	if (action.type === "asked") {

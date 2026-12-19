@@ -1,6 +1,9 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import { ApplicationError } from "../../entities/application_error";
-import type { CalendarDate } from "../../entities/calendar_date";
+import {
+	type CalendarDate,
+	formatCalendarDate,
+} from "../../entities/calendar_date";
 import type { AskBriefQuestion } from "../../use_cases/ask_brief_question";
 import {
 	type BriefChatAction,
@@ -52,22 +55,37 @@ const receiveAnswer = async (
 
 /**
  * 指定した日のブリーフについての会話を持ち、AIの回答を少しずつ受け取る。
- * 会話は日付ごとに分けるため、使うコンポーネントには日付を `key` に渡し、日付が変わったら作り直すこと
- * （作り直すと受信が止まり、会話は空に戻る）。
- * 画面を閉じたら受信を止める。ApplicationError 以外のエラーは Error Boundary に任せる
+ * 日付が変わったら、受信を止めて会話を空に戻す（前の日付の会話を履歴として送らないため）。
+ * 対話欄を閉じても会話を残せるよう、対話欄の中ではなく、閉じても消えない外側のコンポーネントで呼ぶこと。
+ * 呼んだコンポーネントが消えたら受信を止める。ApplicationError 以外のエラーは Error Boundary に任せる
  */
 export const useBriefChat = (
 	askBriefQuestion: AskBriefQuestion,
 	date: CalendarDate,
 ): UseBriefChatResult => {
+	const dateKey = formatCalendarDate(date);
 	const [turns, dispatch] = useReducer(briefChatReducer, []);
+	const [turnsDateKey, setTurnsDateKey] = useState(dateKey);
 	const [unexpected, setUnexpected] = useState<{
 		readonly error: unknown;
 	} | null>(null);
 	// 回答中だけ値を持つ。描画を待たずに分かるため、続けて押されても二重に送らない
 	const answeringRef = useRef<AbortController | null>(null);
 
-	useEffect(() => () => answeringRef.current?.abort(), []);
+	// 描画中に空に戻すと、前の日付の会話は一度も画面に出ない（useEffect では一瞬出る）
+	if (turnsDateKey !== dateKey) {
+		setTurnsDateKey(dateKey);
+		dispatch({ type: "cleared" });
+	}
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: 日付が変わったときにも受信を止めるため
+	useEffect(
+		() => () => {
+			answeringRef.current?.abort();
+			answeringRef.current = null;
+		},
+		[dateKey],
+	);
 
 	// 描画中に投げたエラーは、React が外側のいちばん近い Error Boundary に渡す
 	if (unexpected !== null) {

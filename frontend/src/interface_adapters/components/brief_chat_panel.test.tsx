@@ -4,6 +4,7 @@ import { describe, expect, test, vi } from "vitest";
 import type { CalendarDate } from "../../entities/calendar_date";
 import type { AskBriefQuestion } from "../../use_cases/ask_brief_question";
 import { BriefChatUnavailableError } from "../../use_cases/errors";
+import { useBriefChat } from "../hooks/use_brief_chat";
 import { createI18n } from "../i18n/create_i18n";
 import { BriefChatPanel } from "./brief_chat_panel";
 
@@ -26,12 +27,23 @@ const answerUntilAborted: AskBriefQuestion = async function* (_, signal) {
 	});
 };
 
+/** 画面と同じく、対話欄の外側で会話を持つ */
+const PanelWithChat = ({
+	askBriefQuestion,
+	date,
+}: {
+	readonly askBriefQuestion: AskBriefQuestion;
+	readonly date: CalendarDate;
+}) => (
+	<BriefChatPanel chat={useBriefChat(askBriefQuestion, date)} date={date} />
+);
+
 const renderPanel = (implementation: AskBriefQuestion) => {
 	const askBriefQuestion = vi.fn<AskBriefQuestion>(implementation);
 	const i18n = createI18n();
 	const panel = (date: CalendarDate) => (
 		<I18nextProvider i18n={i18n}>
-			<BriefChatPanel askBriefQuestion={askBriefQuestion} date={date} />
+			<PanelWithChat askBriefQuestion={askBriefQuestion} date={date} />
 		</I18nextProvider>
 	);
 	const { rerender } = render(panel(DEC_18));
@@ -107,9 +119,13 @@ describe("BriefChatPanel", () => {
 		const { askBriefQuestion, changeDate } = renderPanel(answerWith);
 		ask("質問1");
 		await screen.findByText("質問1への回答");
+		fireEvent.change(screen.getByRole("textbox"), {
+			target: { value: "書きかけ" },
+		});
 		changeDate(DEC_19);
 
 		expect(screen.queryByRole("listitem")).toBeNull();
+		expect(screen.getByRole<HTMLTextAreaElement>("textbox").value).toBe("");
 		ask("質問2");
 		await screen.findByText("質問2への回答");
 		expect(askBriefQuestion.mock.lastCall?.[0]).toMatchObject({

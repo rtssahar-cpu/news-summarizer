@@ -1,10 +1,7 @@
-import { act, render, renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import {
-	type CalendarDate,
-	formatCalendarDate,
-} from "../../entities/calendar_date";
+import type { CalendarDate } from "../../entities/calendar_date";
 import type { AskBriefQuestion } from "../../use_cases/ask_brief_question";
 import {
 	BriefChatUnavailableError,
@@ -60,22 +57,6 @@ const createControllableAsk = () => {
 
 const renderBriefChat = (askBriefQuestion: AskBriefQuestion) =>
 	renderHook(() => useBriefChat(askBriefQuestion, NOV_30));
-
-/** 会話の件数を表示し、押すと質問を送るだけのコンポーネント */
-const ChatProbe = ({
-	askBriefQuestion,
-	date,
-}: {
-	readonly askBriefQuestion: AskBriefQuestion;
-	readonly date: CalendarDate;
-}) => {
-	const { turns, ask } = useBriefChat(askBriefQuestion, date);
-	return (
-		<button type="button" onClick={() => ask(QUESTION)}>
-			{turns.length}
-		</button>
-	);
-};
 
 describe("useBriefChat", () => {
 	afterEach(() => {
@@ -263,20 +244,33 @@ describe("useBriefChat", () => {
 		expect(result.current.turns).toBe(completedTurns);
 	});
 
-	test("日付を key にして作り直すと、受信が止まり会話が空に戻る", () => {
-		const { askBriefQuestion } = createControllableAsk();
-		const renderProbe = (date: CalendarDate) => (
-			<ChatProbe
-				key={formatCalendarDate(date)}
-				askBriefQuestion={askBriefQuestion}
-				date={date}
-			/>
+	test("日付が変わると、受信を止めて会話を空に戻し、新しい日付で質問できる", async () => {
+		const { askBriefQuestion, control } = createControllableAsk();
+		const { result, rerender } = renderHook(
+			({ date }) => useBriefChat(askBriefQuestion, date),
+			{ initialProps: { date: NOV_30 } },
 		);
-		const { getByRole, rerender } = render(renderProbe(NOV_30));
-		act(() => getByRole("button").click());
-		expect(getByRole("button").textContent).toBe("1");
-		rerender(renderProbe(DEC_1));
-		expect(getByRole("button").textContent).toBe("0");
+		act(() => result.current.ask(QUESTION));
+		rerender({ date: DEC_1 });
 		expect(askBriefQuestion.mock.calls[0]?.[1].aborted).toBe(true);
+		await control(0, (answer) => answer.enqueue("遅れ"));
+		expect(result.current.turns).toEqual([]);
+		act(() => result.current.ask(NEXT_QUESTION));
+		expect(askBriefQuestion).toHaveBeenLastCalledWith(
+			{ ...NEXT_QUESTION, date: DEC_1, history: [] },
+			expect.any(AbortSignal),
+		);
+	});
+
+	test("同じ日付で描画し直しても、会話を残して受信を続ける", async () => {
+		const { askBriefQuestion, control } = createControllableAsk();
+		const { result, rerender } = renderHook(
+			({ date }) => useBriefChat(askBriefQuestion, date),
+			{ initialProps: { date: NOV_30 } },
+		);
+		act(() => result.current.ask(QUESTION));
+		rerender({ date: { ...NOV_30 } });
+		await control(0, (answer) => answer.enqueue("続き"));
+		expect(result.current.turns.at(-1)?.answer).toBe("続き");
 	});
 });

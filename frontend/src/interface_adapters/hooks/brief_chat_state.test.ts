@@ -79,6 +79,10 @@ describe("briefChatReducer", () => {
 		]);
 	});
 
+	test("空に戻すと、回答中でも会話がすべて消える", () => {
+		expect(play(ASKED, COMPLETED, ASKED_NEXT, { type: "cleared" })).toEqual([]);
+	});
+
 	test.each([
 		["回答中の質問", play(ASKED), ASKED_NEXT],
 		["停止したあとに届いた文字", play(ASKED, STOPPED), received("遅れ")],
