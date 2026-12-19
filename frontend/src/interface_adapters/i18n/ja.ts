@@ -19,6 +19,9 @@ export const ja = {
 	},
 	chat: {
 		heading: "AIに質問",
+		open: "AIに質問",
+		close: "対話欄を閉じる",
+		resize: "対話欄の幅を変える",
 		question: "AIへの質問",
 		questionPlaceholder: "このブリーフについて質問する",
 		questionTooLong:
