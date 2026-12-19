@@ -226,6 +226,8 @@ DBへの保存・読み出し（`SqlAlchemyArticleRepository` / `SqlAlchemyArtic
        - 回答は `short en: 37=1, 5=same` の形の文字で返ってくる（記事のid=選んだ訳の番号。`same` は差がない）。番号がどの訳かは
          記事と言語ごとに違い、対応は `key_short.json` にある（並びの1番目が `1`）。訳文・採点・スクリプトと一緒に、dev-vmの
          `~/.local/share/news-summarizer/translation-comparison/` に置いた（確認する人に見せないよう、リポジトリには入れない）
+       - 人の確認の結果（英語、1人、2026-12-19）: `short en: 37=same, 5=same, 40=2, 63=3, 55=2, 26=3`
+         → Sonnet 2件、Haiku 1件、Azure 1件、差がない 2件。**ヘブライ語の確認はまだ**
      - ⬜ 8-3. 比較の結果をもとに、翻訳の方法をユーザーと決め、翻訳の実装をステップに分ける
 
 ### データソースに関する注意点（防衛省）
