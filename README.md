@@ -6,7 +6,7 @@
 - 設計・計画: `docs/PROJECT_PLAN.md`（全体）、`docs/BACKEND_PLAN.md`、`docs/FRONTEND_PLAN.md`、`docs/INFRA_PLAN.md`
 - 開発のルール: `CLAUDE.md`
 
-> **フロントエンドは実装中です。** 防衛ブリーフの画面（日付の移動を含む）まで動きます。AIとの対話はこれから実装します（`docs/FRONTEND_PLAN.md` のロードマップ参照）。
+> **フロントエンドは実装中です。** 防衛ブリーフの画面（日付の移動・AIへの質問を含む）が日本語で動きます。多言語対応はこれから実装します（`docs/FRONTEND_PLAN.md` のロードマップ参照）。
 
 ---
 
@@ -44,7 +44,7 @@ docker compose up             # db・backend・frontend をまとめて起動
 
 パッケージはイメージの中に入っているため、ソースを変えただけでは反映されません。追加・更新したあと（`git pull` で
 他の人の追加を取り込んだときも）は、イメージを作り直します。作り直さないと、起動に失敗してコンテナが止まります
-（例: `Cannot find package 'vitest'`）。
+（例: `Cannot find package 'vitest'`）。起動しても、画面に `Failed to resolve import "..."` と出ることもあります。
 
 ```bash
 docker compose up -d --build -V frontend   # npm install したとき
