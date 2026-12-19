@@ -1,33 +1,46 @@
 import logging
+from dataclasses import dataclass
 
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
-from app.use_cases.errors import ApplicationError, ExternalServiceError
+from app.use_cases.errors import ApplicationError, BriefNotFoundError, ExternalServiceError
 
 logger = logging.getLogger(__name__)
 
 # 応答の本文は固定の文言にする（DBのエラー内容などの内部情報を外に出さない。詳細はログで見る）
 EXTERNAL_SERVICE_ERROR_DETAIL = "一時的に処理できません。時間をおいて再度お試しください"
+BRIEF_NOT_FOUND_DETAIL = "指定された日のブリーフはありません"
 INTERNAL_ERROR_DETAIL = "サーバー内部でエラーが発生しました"
 
 
-def application_error_to_response(error: ApplicationError) -> JSONResponse:
-    """`ApplicationError` をHTTPレスポンスに変換し、ログを出す。
+@dataclass(frozen=True)
+class ErrorReport:
+    """エラーについて、外に返してよい内容。"""
 
-    外部起因（`ExternalServiceError`）は503・WARN、それ以外（自分起因）は500・ERRORとする。
+    status_code: int
+    detail: str
+
+
+def report_application_error(error: ApplicationError) -> ErrorReport:
+    """`ApplicationError` のログを出し、外に返すステータスコードと文言を決める。
+
+    ブリーフがない場合は404、外部起因（`ExternalServiceError`）は503・WARN、
+    それ以外（自分起因）は500・ERRORとする。
     """
+    if isinstance(error, BriefNotFoundError):
+        return ErrorReport(status.HTTP_404_NOT_FOUND, BRIEF_NOT_FOUND_DETAIL)
     if isinstance(error, ExternalServiceError):
         logger.warning("外部サービスの障害でリクエストを処理できません: %s", error)
-        return JSONResponse(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            content={"detail": EXTERNAL_SERVICE_ERROR_DETAIL},
-        )
+        return ErrorReport(status.HTTP_503_SERVICE_UNAVAILABLE, EXTERNAL_SERVICE_ERROR_DETAIL)
     logger.error("リクエストの処理中にエラーが発生しました: %s", error, exc_info=error)
-    return JSONResponse(
-        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content={"detail": INTERNAL_ERROR_DETAIL},
-    )
+    return ErrorReport(status.HTTP_500_INTERNAL_SERVER_ERROR, INTERNAL_ERROR_DETAIL)
+
+
+def application_error_to_response(error: ApplicationError) -> JSONResponse:
+    """`ApplicationError` をHTTPレスポンスに変換し、ログを出す。"""
+    report = report_application_error(error)
+    return JSONResponse(status_code=report.status_code, content={"detail": report.detail})
 
 
 def register_error_handlers(app: FastAPI) -> None:
