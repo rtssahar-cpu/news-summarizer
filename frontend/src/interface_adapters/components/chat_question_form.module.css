@@ -1,0 +1,28 @@
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+/* 文字が16px未満だと、iPhoneでは入力を始めたときに画面が拡大される */
+.input {
+	box-sizing: border-box;
+	inline-size: 100%;
+	padding: 0.5rem;
+	font: inherit;
+	font-size: 1rem;
+	resize: vertical;
+}
+
+.error {
+	margin: 0;
+	color: #b00020;
+	font-size: 0.85rem;
+}
+
+/* 「停止」が出ても「送信」の位置が動かないよう、行末側に揃える */
+.actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 0.5rem;
+}

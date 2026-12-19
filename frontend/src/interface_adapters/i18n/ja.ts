@@ -18,6 +18,13 @@ export const ja = {
 		openOriginal: "元記事を開く",
 	},
 	chat: {
+		question: "AIへの質問",
+		questionPlaceholder: "このブリーフについて質問する",
+		questionTooLong:
+			"質問は{{max}}文字以内にしてください（今は{{length}}文字）",
+		send: "送信",
+		sendShortcut: "Ctrl+Enter（MacはCmd+Enter）でも送信できます",
+		stop: "停止",
 		answering: "回答中…",
 		stopped: "回答を停止しました",
 		retry: "再送",
