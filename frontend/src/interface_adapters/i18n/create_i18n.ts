@@ -1,15 +1,17 @@
 import { createInstance, type i18n } from "i18next";
+import { en } from "./en";
 import { ja } from "./ja";
 
 export const DEFAULT_NAMESPACE = "translation";
 
-/** 辞書を持つ言語。段階3で "en"・"he" を足す */
+/** 辞書を持つ言語 */
 export const resources = {
 	ja: { [DEFAULT_NAMESPACE]: ja },
+	en: { [DEFAULT_NAMESPACE]: en },
 } as const;
 
 /**
- * 日本語の辞書を読み込んだ i18next のインスタンスを作る。
+ * すべての言語の辞書を読み込んだ i18next のインスタンスを作る（最初の言語は日本語）。
  * 全体で共有するインスタンス（i18next の既定）は使わず、main.tsx で作って I18nextProvider で渡す
  * （テストではテストごとに作り、状態を持ち越さないため）
  */
