@@ -221,8 +221,10 @@ DBへの保存・読み出し（`SqlAlchemyArticleRepository` / `SqlAlchemyArtic
            「金額・数量」の誤訳が目立つ。Haikuは会社名の誤り（IHIインフラスクエア→Infrastructure Systems）がある。
            Sonnetもヘブライ語で「12編成」を「12両」と誤訳した例が1件ある
        - 人の確認に使う表: https://claude.ai/artifact/4yBKRF2gFN2bEWEpo8XyLP （非公開。確認してもらう人への共有はユーザーが行う）。
-         回答は `40-en: A=natural, B=ok, C=bad, best=A` の形の文字で返ってくる
-       - A・B・Cがどの訳かの対応は `key.json`（記事と言語ごとに違う）。訳文・採点・スクリプトと一緒に、dev-vmの
+         10件の全文を読むのは負担が大きいため、概要の1〜2文だけを6件読み、一番良い訳を選ぶ形にした（2026-12-19にユーザーの希望で変更。
+         6件は原文の概要が短い順に選んだ）。日本語の原文も並べて表示する
+       - 回答は `short en: 37=1, 5=same` の形の文字で返ってくる（記事のid=選んだ訳の番号。`same` は差がない）。番号がどの訳かは
+         記事と言語ごとに違い、対応は `key_short.json` にある（並びの1番目が `1`）。訳文・採点・スクリプトと一緒に、dev-vmの
          `~/.local/share/news-summarizer/translation-comparison/` に置いた（確認する人に見せないよう、リポジトリには入れない）
      - ⬜ 8-3. 比較の結果をもとに、翻訳の方法をユーザーと決め、翻訳の実装をステップに分ける
 
