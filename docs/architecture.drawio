@@ -38,6 +38,9 @@
         <mxCell id="st" value="ストレージアカウント&lt;br&gt;stnewssumtfstate&lt;br&gt;（Terraform の state）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;" vertex="1" parent="1">
           <mxGeometry x="670" y="530" width="150" height="70" as="geometry" />
         </mxCell>
+        <mxCell id="translator" value="Azure Translator（F0）&lt;br&gt;news-summarizer-translator" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0078D4;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="670" y="450" width="160" height="60" as="geometry" />
+        </mxCell>
         <mxCell id="devvm" value="&lt;b&gt;dev-vm&lt;/b&gt;（開発用 VM）&lt;br&gt;Terraform・Claude Code&lt;br&gt;マネージド ID：news-summarizer-rg の共同作成者" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2F2F2;strokeColor=#7F7F7F;" vertex="1" parent="1">
           <mxGeometry x="350" y="715" width="290" height="70" as="geometry" />
         </mxCell>
@@ -141,6 +144,14 @@
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="495" y="660" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-devvm-translator" value="HTTPS（翻訳の比較）" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;endArrow=block;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="devvm" target="translator">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="655" y="733" />
+              <mxPoint x="655" y="480" />
             </Array>
           </mxGeometry>
         </mxCell>
