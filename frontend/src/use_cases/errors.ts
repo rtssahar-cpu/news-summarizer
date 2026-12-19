@@ -1,6 +1,7 @@
 import {
 	ExternalServiceError,
 	InternalError,
+	InvalidInputError,
 } from "../entities/application_error";
 
 /**
@@ -78,4 +79,9 @@ export class InvalidBriefChatResponseError extends InternalError {
 	constructor(detail: string, options?: ErrorOptions) {
 		super(`対話のAPIの応答の形が不正です: ${detail}`, options);
 	}
+}
+
+/** AIへの質問が空、または長すぎる。利用者が質問を直せば送れる */
+export class InvalidBriefQuestionError extends InvalidInputError {
+	override readonly name = "InvalidBriefQuestionError";
 }
