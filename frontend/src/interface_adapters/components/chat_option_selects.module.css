@@ -1,0 +1,19 @@
+/* 対話欄が狭いときは折り返す */
+.options {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1rem;
+	font-size: 0.85rem;
+}
+
+.option {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+}
+
+/* 文字が16px未満だと、iPhoneでは選び始めたときに画面が拡大される */
+.option select {
+	font: inherit;
+	font-size: 1rem;
+}

@@ -4,14 +4,19 @@ import {
 	countCharacters,
 	MAX_QUESTION_LENGTH,
 } from "../../use_cases/ask_brief_question";
+import type { ChatQuestion } from "../hooks/brief_chat_state";
+import { ChatOptionSelects, type ChatOptions } from "./chat_option_selects";
 import styles from "./chat_question_form.module.css";
 
 type ChatQuestionFormProps = {
 	/** 回答中は次の質問を送れない（入力はできる）。代わりに「停止」を出す */
 	readonly isAnswering: boolean;
-	readonly onSubmit: (question: string) => void;
+	readonly onSubmit: (question: ChatQuestion) => void;
 	readonly onStop: () => void;
 };
+
+// バックエンドの省略時と同じ値（backend の brief_chat_schemas.py）
+const DEFAULT_OPTIONS: ChatOptions = { model: "sonnet", effort: "low" };
 
 /** Enter だけなら改行。日本語の変換中のキー操作では送らない */
 const isSendShortcut = (event: KeyboardEvent): boolean =>
@@ -19,7 +24,7 @@ const isSendShortcut = (event: KeyboardEvent): boolean =>
 	(event.ctrlKey || event.metaKey) &&
 	!event.nativeEvent.isComposing;
 
-/** AIへの質問の入力欄と、送信・停止のボタン。空・長すぎる質問は送らせない */
+/** AIへの質問の入力欄、モデルと考える量の選択、送信・停止のボタン。空・長すぎる質問は送らせない */
 export const ChatQuestionForm = ({
 	isAnswering,
 	onSubmit,
@@ -28,6 +33,8 @@ export const ChatQuestionForm = ({
 	const { t } = useTranslation();
 	const errorId = useId();
 	const [text, setText] = useState("");
+	// 送ったあとも残し、次の質問に引き継ぐ
+	const [options, setOptions] = useState(DEFAULT_OPTIONS);
 	const question = text.trim();
 	const length = countCharacters(question);
 	const isTooLong = length > MAX_QUESTION_LENGTH;
@@ -35,7 +42,7 @@ export const ChatQuestionForm = ({
 
 	const submit = () => {
 		if (canSend) {
-			onSubmit(question);
+			onSubmit({ question, ...options });
 			setText("");
 		}
 	};
@@ -69,6 +76,7 @@ export const ChatQuestionForm = ({
 					{t("chat.questionTooLong", { max: MAX_QUESTION_LENGTH, length })}
 				</p>
 			)}
+			<ChatOptionSelects options={options} onChange={setOptions} />
 			{/* 「送信」を「停止」に置き換えると、ダブルクリックで送信直後に止まるため、並べて出す */}
 			<div className={styles.actions}>
 				{isAnswering && (
