@@ -1,11 +1,12 @@
 import { createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
 import { describe, expect, test, vi } from "vitest";
+import type { ChatQuestion } from "../hooks/brief_chat_state";
 import { createI18n } from "../i18n/create_i18n";
 import { ChatQuestionForm } from "./chat_question_form";
 
 const renderForm = ({ isAnswering = false } = {}) => {
-	const onSubmit = vi.fn<(question: string) => void>();
+	const onSubmit = vi.fn<(question: ChatQuestion) => void>();
 	const onStop = vi.fn<() => void>();
 	render(
 		<I18nextProvider i18n={createI18n()}>
@@ -32,7 +33,11 @@ describe("ChatQuestionForm", () => {
 		type("  UUVとは\n");
 		fireEvent.click(sendButton());
 
-		expect(onSubmit).toHaveBeenCalledExactlyOnceWith("UUVとは");
+		expect(onSubmit).toHaveBeenCalledExactlyOnceWith({
+			question: "UUVとは",
+			model: "sonnet",
+			effort: "low",
+		});
 		expect(input().value).toBe("");
 	});
 
@@ -43,9 +48,33 @@ describe("ChatQuestionForm", () => {
 			type("UUVとは");
 			fireEvent.keyDown(input(), { key: "Enter", ...modifier });
 
-			expect(onSubmit).toHaveBeenCalledExactlyOnceWith("UUVとは");
+			expect(onSubmit).toHaveBeenCalledExactlyOnceWith({
+				question: "UUVとは",
+				model: "sonnet",
+				effort: "low",
+			});
 		},
 	);
+
+	test("選んだモデルと考える量で送り、次の質問にも引き継ぐ", () => {
+		const { onSubmit } = renderForm();
+		fireEvent.change(screen.getByRole("combobox", { name: "モデル" }), {
+			target: { value: "opus" },
+		});
+		fireEvent.change(screen.getByRole("combobox", { name: "考える量" }), {
+			target: { value: "high" },
+		});
+		type("1問目");
+		fireEvent.click(sendButton());
+		type("2問目");
+		fireEvent.click(sendButton());
+
+		const options = { model: "opus", effort: "high" };
+		expect(onSubmit.mock.calls).toEqual([
+			[{ question: "1問目", ...options }],
+			[{ question: "2問目", ...options }],
+		]);
+	});
 
 	test("Enter だけでは送らず、改行を妨げない", () => {
 		const { onSubmit } = renderForm();

@@ -22,6 +22,14 @@ export const ja = {
 		questionPlaceholder: "このブリーフについて質問する",
 		questionTooLong:
 			"質問は{{max}}文字以内にしてください（今は{{length}}文字）",
+		modelLabel: "モデル",
+		model: {
+			haiku: "Haiku（速い・安い）",
+			sonnet: "Sonnet（標準）",
+			opus: "Opus（高性能・高い）",
+		},
+		effortLabel: "考える量",
+		effort: { low: "少なめ", medium: "普通", high: "多め" },
 		send: "送信",
 		sendShortcut: "Ctrl+Enter（MacはCmd+Enter）でも送信できます",
 		stop: "停止",
