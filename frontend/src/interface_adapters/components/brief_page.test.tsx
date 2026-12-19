@@ -1,7 +1,9 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import type { SummarizedArticle } from "../../entities/article";
 import { parseCalendarDate } from "../../entities/calendar_date";
+import type { AskBriefQuestion } from "../../use_cases/ask_brief_question";
 import {
 	buildDailyBrief,
 	type LoadDailyBrief,
@@ -11,21 +13,81 @@ import { BriefPage } from "./brief_page";
 
 const TODAY = parseCalendarDate("2026-12-16");
 
-/** URL を決めてから描画する。読み込みはどの日付でも0件のブリーフを返す */
-const renderPage = (url: string) => {
+const ARTICLE: SummarizedArticle = {
+	articleId: 1,
+	source: "mod",
+	url: "https://www.mod.go.jp/j/press/news/2026/12/16a.html",
+	title: "配備について",
+	publishedAt: new Date("2026-12-16T00:00:00Z"),
+	summaryText: "概要: 配備の予定を公表した。",
+	// 分類なしの記事だけの日も、AIに質問できる
+	matchedCategories: [],
+	mentionsPrice: false,
+	mentionsIsrael: false,
+	summarizedAt: new Date("2026-12-16T01:00:00Z"),
+};
+
+const answer: AskBriefQuestion = async function* ({ question }) {
+	yield `${question}への回答`;
+};
+
+/** URL を決めてから描画する。読み込みはどの日付でも同じ記事（省略時は0件）のブリーフを返す */
+const renderPage = (
+	url: string,
+	articles: readonly SummarizedArticle[] = [],
+) => {
 	window.history.replaceState(null, "", url);
 	const loadDailyBrief = vi.fn<LoadDailyBrief>((date) =>
-		Promise.resolve(buildDailyBrief(date, [])),
+		Promise.resolve(buildDailyBrief(date, articles)),
 	);
 	render(
 		<I18nextProvider i18n={createI18n()}>
-			<BriefPage loadDailyBrief={loadDailyBrief} today={TODAY} />
+			<BriefPage
+				loadDailyBrief={loadDailyBrief}
+				askBriefQuestion={answer}
+				today={TODAY}
+			/>
 		</I18nextProvider>,
 	);
 	return { loadDailyBrief };
 };
 
+/** jsdom にはない matchMedia を差し替え、PCの幅（最初）とスマホの幅をテストから切り替える */
+const stubWideScreen = () => {
+	const screenSize = { isWide: true };
+	const changes = new EventTarget();
+	vi.stubGlobal("matchMedia", () => ({
+		get matches() {
+			return screenSize.isWide;
+		},
+		addEventListener: changes.addEventListener.bind(changes),
+		removeEventListener: changes.removeEventListener.bind(changes),
+	}));
+	return {
+		narrow: () =>
+			act(() => {
+				screenSize.isWide = false;
+				changes.dispatchEvent(new Event("change"));
+			}),
+	};
+};
+
+beforeEach(() => {
+	stubWideScreen();
+	// jsdom にはない。幅の計算はブラウザで確認する
+	vi.stubGlobal(
+		"ResizeObserver",
+		class {
+			observe() {}
+			unobserve() {}
+			disconnect() {}
+		},
+	);
+});
+
 afterEach(() => {
+	vi.unstubAllGlobals();
+	window.localStorage.clear();
 	window.history.replaceState(null, "", "/");
 });
 
@@ -78,5 +140,32 @@ describe("BriefPage", () => {
 			"12月16日(水) 防衛ブリーフ",
 		);
 		expect(await screen.findByText("この日の記事はありません")).toBeDefined();
+	});
+
+	test("記事が0件の日は、対話欄も開くボタンも出さない", async () => {
+		renderPage("/");
+		// 読み込み中は列の場所を空けておく
+		expect(screen.getByRole("separator")).toBeDefined();
+		await screen.findByText("この日の記事はありません");
+
+		expect(screen.queryByRole("separator")).toBeNull();
+		expect(
+			screen.queryByRole("button", { name: /AIに質問|閉じる/ }),
+		).toBeNull();
+	});
+
+	test("PCの幅で質問した会話は、スマホの幅に変わっても残る", async () => {
+		const { narrow } = stubWideScreen();
+		renderPage("/", [ARTICLE]);
+		fireEvent.change(await screen.findByRole("textbox"), {
+			target: { value: "要点" },
+		});
+		fireEvent.click(screen.getByRole("button", { name: "送信" }));
+		await screen.findByText("要点への回答");
+		narrow();
+
+		expect(screen.queryByRole("separator")).toBeNull();
+		expect(screen.getByRole("button", { name: "AIに質問" })).toBeDefined();
+		expect(screen.getByText("要点への回答")).toBeDefined();
 	});
 });
