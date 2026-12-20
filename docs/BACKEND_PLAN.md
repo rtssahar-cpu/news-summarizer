@@ -256,7 +256,18 @@ DBへの保存・読み出し（`SqlAlchemyArticleRepository` / `SqlAlchemyArtic
          （1言語だけ保存すると、残りの言語は訳されないままになる）。言語を増やすときは、この条件も見直す
        - ⬜ **本番のDB（Neon）へのマイグレーション（`alembic upgrade head`）。デプロイでは自動実行されないため、
          8-6 をマージする前にユーザーの確認を取って行う**（テーブルの追加だけなので、先に行っても今の本番の動作に影響しない）
-     - ⬜ 8-5. Sonnet 5.5で訳す処理（ポート・プロンプト・APIの呼び出し・エラーの変換。プロンプトの注意点は 8-3 参照）
+     - ✅ 8-5. Sonnet 5.5で訳す処理（2026-12-20）
+       - ポートは `ArticleTranslator`（`translate(article: UntranslatedArticle)` が全言語の翻訳をまとめて返す。そのまま
+         `save_translations` に渡せる）、実装は `ClaudeArticleTranslator`。プロンプトは `article_translation_prompt.py`、
+         構造化出力のスキーマは `article_translation_output.py`（言語を増やすときは、スキーマとプロンプトの両方に足す）
+       - 例外は分析と同じ分け方で、記事単位でスキップするものは `ArticleTranslationUnavailableError`、処理全体を中断する
+         ものは `ArticleTranslationRequestError`。1言語でも欠けるか空なら、その記事の翻訳全体を失敗とする
+       - 実際のAPIでの確認（公開記事3件。id 37・40・69）: 和暦は西暦に直り、要約の行数も原文と一致した。1記事は約11〜14秒・
+         約$0.018（入力約1,700・出力約1,400トークン）
+       - 「編成」を「両」にしない指示だけでは、id 69 のヘブライ語のタイトルが8回中8回「12両」の意味（קרונות）になったため、
+         正しい訳語（`trainsets` / `רכבות`）をプロンプトに書いた。その後は、訳せた10回すべてで正しくなった
+       - **要約が空の応答が、上の確認で11回中1回あった**（`stop_reason` は正常。原因は特定できていない）。検証で弾かれて
+         翌朝にやり直されるため対策は入れていないが、8-6 の後に、ログで失敗の頻度を確認すること
      - ⬜ 8-6. 日次処理への組み込み（要約の後に、`list_untranslated` の記事を1件ずつ訳して保存する）
      - ⬜ 8-7. 一覧APIで3言語をまとめて返す（フロントエンドのテスト用のJSONも同じ変更をする）
      - ⬜ 8-8. AIとの対話で、利用者の言語を受け取り、その言語で答える
@@ -654,10 +665,12 @@ ApplicationError（基底）
  │     ├── ArticleSourceUnavailableError   ソース全体から取得できない（一覧ページの取得失敗、本文がすべて一時的な失敗等）
  │     ├── ArticleContentUnavailableError  個別記事の本文を取得・抽出できない（PDFの破損等）
  │     ├── ArticleAnalysisUnavailableError 個別記事をAIで分析できない（429・5xx・通信エラー、拒否・出力上限、本文が長すぎる）
+ │     ├── ArticleTranslationUnavailableError 個別記事をAIで翻訳できない（429・5xx・通信エラー、拒否・出力上限、空の翻訳等）
  │     └── BriefChatUnavailableError       ブリーフについての質問にAIで回答できない（429・5xx・通信エラー、拒否等）
  └── InternalError（自分起因 → ERROR。コードを直す。通知する）
        ├── SourceStructureChangedError     取得元のページ構造が想定と異なる（本文の取得がすべて3xx・4xx・抽出失敗を含む場合も）
        ├── ArticleAnalysisRequestError     分析サービスがリクエスト自体を受け付けない（認証エラー・400）
+       ├── ArticleTranslationRequestError  翻訳サービスがリクエスト自体を受け付けない（認証エラー・400）
        ├── BriefChatRequestError           対話のサービスがリクエスト自体を受け付けない（認証エラー・400）
        └── ArticleStorageError             記事の保存先（DB）の読み書きに失敗した（保存済みかの確認・保存）
 ```
