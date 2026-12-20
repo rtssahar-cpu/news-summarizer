@@ -88,6 +88,29 @@ class ArticleTranslationRequestError(InternalError):
         self.reason = reason
 
 
+class DailyOverviewUnavailableError(ExternalServiceError):
+    """ある日の要点をAIで作れないことを表す（APIの一時的な障害、応答の拒否等）。
+
+    その日の要点だけの問題であり、記事の要約・翻訳には影響しない。
+    """
+
+    def __init__(self, day: date, reason: str) -> None:
+        super().__init__(f"{day.isoformat()} の要点を作れません: {reason}")
+        self.day = day
+        self.reason = reason
+
+
+class DailyOverviewRequestError(InternalError):
+    """要点を作るサービスがリクエスト自体を受け付けないことを表す（認証エラー、不正なリクエスト等）。
+
+    やり直しても同じく失敗するため、設定やコードを修正する。
+    """
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"要点を作るサービスがリクエストを受け付けません: {reason}")
+        self.reason = reason
+
+
 class BriefNotFoundError(ApplicationError):
     """指定した日に要約した記事がなく、ブリーフが存在しないことを表す。
 
