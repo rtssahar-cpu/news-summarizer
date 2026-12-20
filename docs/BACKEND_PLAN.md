@@ -268,7 +268,16 @@ DBへの保存・読み出し（`SqlAlchemyArticleRepository` / `SqlAlchemyArtic
          正しい訳語（`trainsets` / `רכבות`）をプロンプトに書いた。その後は、訳せた10回すべてで正しくなった
        - **要約が空の応答が、上の確認で11回中1回あった**（`stop_reason` は正常。原因は特定できていない）。検証で弾かれて
          翌朝にやり直されるため対策は入れていないが、8-6 の後に、ログで失敗の頻度を確認すること
-     - ⬜ 8-6. 日次処理への組み込み（要約の後に、`list_untranslated` の記事を1件ずつ訳して保存する）
+     - ✅ 8-6. 日次処理への組み込み（2026-12-20）
+       - ユースケースは `UntranslatedArticlesTranslator`（`translate_articles.py`）。`list_untranslated` の記事（既定で最大100件）を
+         1件ずつ訳し、記事ごとに保存を確定する。途中でJobが止まっても、訳し終えた記事は残る
+       - `run_daily_job` が、全ソースの要約の後に呼ぶ。一部のソースの取得に失敗しても翻訳は行う。要約の処理全体が中断した場合
+         （認証エラー・DBの失敗等）は、翻訳でも同じく失敗する見込みのため行わない
+       - 終了コードは既存の方針と同じ。記事単位の翻訳の失敗は0（翌朝にやり直す）、`ArticleTranslationRequestError`・
+         `ArticleStorageError` による中断は1
+       - 件数は `翻訳の処理結果: translated=2, translation_failed=0` の形式でINFOログに出す（8-5 の、要約が空の応答の頻度は、
+         この行と、直前の `記事を翻訳できないためスキップ` のWARNで確認する）
+       - 実際のAPIとローカルのDBでの確認（上限を2件にして実行）: 2件とも2言語が保存され、次の読み出しの対象から外れた
      - ⬜ 8-7. 一覧APIで3言語をまとめて返す（フロントエンドのテスト用のJSONも同じ変更をする）
      - ⬜ 8-8. AIとの対話で、利用者の言語を受け取り、その言語で答える
      - この後、フロントエンドの13〜15（`docs/FRONTEND_PLAN.md`）に進む
@@ -539,7 +548,8 @@ RSSでお知らせ一覧を取得→PDFテキスト抽出、という経路で�
   - `main()`: INFO以上のログを時刻・レベル・ロガー名付きで出す設定をし、`ANTHROPIC_API_KEY` を読み込んで（未設定ならERRORを
     出して終了コード1）、`httpx.Client`・`Anthropic`・`SessionLocal()` を `with` でまとめて開いて依存を組み立てる。
     終了時に接続は必ず閉じる。DBの接続先は既存の `database.py`（`DATABASE_URL` または `POSTGRES_*`）を使う
-  - `run_daily_job(processor)`: 処理全体を中断する例外（`ArticleAnalysisRequestError`・`ArticleStorageError`・想定外の例外）は
+  - `run_daily_job(processor, translator)`: 要約の後に翻訳（8-6）を行う。処理全体を中断する例外
+    （`ArticleAnalysisRequestError`・`ArticleTranslationRequestError`・`ArticleStorageError`・想定外の例外）は
     スタックトレース付きでERRORログに出し、終了コード1を返す
   - **終了コード（`decide_exit_code`）:** 2026-10-24にユーザーと合意。コードや設定の修正が必要な失敗があれば1（ACA Jobsで
     失敗として扱われ、通知の対象にする）、それ以外は0
