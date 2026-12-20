@@ -10,6 +10,9 @@ from app.frameworks.database import SessionLocal
 from app.frameworks.logging_config import LOG_FORMAT
 from app.interface_adapters.gateways.claude_article_analyzer import ClaudeArticleAnalyzer
 from app.interface_adapters.gateways.claude_article_translator import ClaudeArticleTranslator
+from app.interface_adapters.gateways.claude_daily_overview_generator import (
+    ClaudeDailyOverviewGenerator,
+)
 from app.interface_adapters.gateways.hitachi_fetcher import HitachiNewsFetcher
 from app.interface_adapters.gateways.hitachi_news_parser import SOURCE_NAME as HITACHI
 from app.interface_adapters.gateways.ihi_fetcher import IhiNewsFetcher
@@ -27,13 +30,21 @@ from app.interface_adapters.gateways.nec_news_parser import SOURCE_NAME as NEC
 from app.interface_adapters.gateways.sqlalchemy_article_repository import (
     SqlAlchemyArticleRepository,
 )
+from app.interface_adapters.gateways.sqlalchemy_article_summary_reader import (
+    SqlAlchemyArticleSummaryReader,
+)
 from app.interface_adapters.gateways.sqlalchemy_article_translation_repository import (
     SqlAlchemyArticleTranslationRepository,
+)
+from app.interface_adapters.gateways.sqlalchemy_daily_overview_repository import (
+    SqlAlchemyDailyOverviewRepository,
 )
 from app.interface_adapters.gateways.subaru_fetcher import SubaruNewsReleaseFetcher
 from app.interface_adapters.gateways.subaru_news_parser import SOURCE_NAME as SUBARU
 from app.use_cases.article_fetcher import ArticleFetcher
+from app.use_cases.create_daily_overview import TodayOverviewCreator
 from app.use_cases.errors import InternalError
+from app.use_cases.list_summarized_articles import SummarizedArticleLister
 from app.use_cases.process_article import ArticleProcessor
 from app.use_cases.process_daily_articles import DailyArticleProcessor, SourceResult
 from app.use_cases.translate_articles import UntranslatedArticlesTranslator
@@ -72,18 +83,22 @@ def decide_exit_code(results: Iterable[SourceResult]) -> int:
 
 
 def run_daily_job(
-    processor: DailyArticleProcessor, translator: UntranslatedArticlesTranslator
+    processor: DailyArticleProcessor,
+    translator: UntranslatedArticlesTranslator,
+    overview_creator: TodayOverviewCreator,
 ) -> int:
-    """日次処理（記事の取得・要約と、その後の翻訳）を実行し、終了コードを返す。
+    """日次処理（記事の取得・要約、翻訳、今日の要点の作成）を順に実行し、終了コードを返す。
 
-    一部のソースの処理に失敗しても翻訳は行う。記事単位の翻訳の失敗は翌日に自然に回復するため、
-    終了コードに影響しない。
-    処理全体を中断する例外（分析・翻訳リクエストの失敗・DBの読み書きの失敗・想定外の例外）は、
+    一部のソースの処理や記事単位の翻訳に失敗しても、後の処理は行う。記事単位の翻訳の失敗と、
+    AIの一時的な障害等で要点を作れなかったことは、終了コードに影響しない。
+    処理全体を中断する例外（AIへのリクエストの失敗・DBの読み書きの失敗・想定外の例外）は、
     すべてコードや設定の修正が必要なものとしてERRORログに出し、失敗の終了コードを返す。
+    中断しても、それまでに保存した要約・翻訳は残る。
     """
     try:
         results = processor.run()
         translator.run()
+        overview_creator.run()
     except Exception:
         logger.exception("日次処理を中断しました")
         return EXIT_FAILURE
@@ -117,7 +132,12 @@ def main() -> int:
             ClaudeArticleTranslator(anthropic_client),
             SqlAlchemyArticleTranslationRepository(session),
         )
-        return run_daily_job(processor, translator)
+        overview_creator = TodayOverviewCreator(
+            SummarizedArticleLister(SqlAlchemyArticleSummaryReader(session)),
+            ClaudeDailyOverviewGenerator(anthropic_client),
+            SqlAlchemyDailyOverviewRepository(session),
+        )
+        return run_daily_job(processor, translator, overview_creator)
 
 
 if __name__ == "__main__":
