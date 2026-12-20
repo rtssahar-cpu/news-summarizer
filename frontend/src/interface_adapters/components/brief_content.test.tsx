@@ -32,7 +32,10 @@ describe("BriefContent", () => {
 	});
 
 	test("読み込み済みなら、記事の一覧を表示する", () => {
-		renderContent({ status: "loaded", brief: buildDailyBrief(DEC_16, []) });
+		renderContent({
+			status: "loaded",
+			brief: buildDailyBrief(DEC_16, { articles: [], overview: null }),
+		});
 
 		expect(screen.getByText("この日の記事はありません")).toBeDefined();
 	});

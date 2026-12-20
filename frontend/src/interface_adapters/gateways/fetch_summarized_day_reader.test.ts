@@ -6,9 +6,9 @@ import {
 	UnexpectedArticleApiStatusError,
 } from "../../use_cases/errors";
 import {
-	createFetchSummarizedArticleReader,
+	createFetchSummarizedDayReader,
 	type HttpGet,
-} from "./fetch_summarized_article_reader";
+} from "./fetch_summarized_day_reader";
 import validResponse from "./fixtures/article_list_response.json";
 
 const REQUESTED_DATE: CalendarDate = { year: 2026, month: 11, day: 18 };
@@ -19,20 +19,21 @@ const respondWith =
 		new Response(body, { status });
 
 const readWith = (httpGet: HttpGet) =>
-	createFetchSummarizedArticleReader(httpGet, "/api").readSummarizedArticles(
+	createFetchSummarizedDayReader(httpGet, "/api").readSummarizedDay(
 		REQUESTED_DATE,
 	);
 
-describe("createFetchSummarizedArticleReader", () => {
-	test("日付をクエリにして GET し、記事を返す", async () => {
+describe("createFetchSummarizedDayReader", () => {
+	test("日付をクエリにして GET し、記事と今日の要点を返す", async () => {
 		const requestedUrls: string[] = [];
 		const httpGet: HttpGet = async (url) => {
 			requestedUrls.push(url);
 			return new Response(JSON.stringify(validResponse));
 		};
-		const articles = await readWith(httpGet);
+		const { articles, overview } = await readWith(httpGet);
 		expect(requestedUrls).toEqual(["/api/articles?date=2026-11-18"]);
 		expect(articles.map((a) => a.articleId)).toEqual([1, 2]);
+		expect(overview?.conclusion.ja).toBe("結論。");
 	});
 
 	test.each([502, 503, 504])(

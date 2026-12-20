@@ -5,7 +5,7 @@ import { calendarDateInJapan } from "./entities/calendar_date";
 import { BriefPage } from "./interface_adapters/components/brief_page";
 import { UnexpectedErrorGuard } from "./interface_adapters/components/unexpected_error_guard";
 import { createFetchBriefChatResponder } from "./interface_adapters/gateways/fetch_brief_chat_responder";
-import { createFetchSummarizedArticleReader } from "./interface_adapters/gateways/fetch_summarized_article_reader";
+import { createFetchSummarizedDayReader } from "./interface_adapters/gateways/fetch_summarized_day_reader";
 import { createI18n } from "./interface_adapters/i18n/create_i18n";
 import { readPreferredLanguage } from "./interface_adapters/i18n/language_preference";
 import { createAskBriefQuestion } from "./use_cases/ask_brief_question";
@@ -23,7 +23,7 @@ if (!rootElement) {
 const i18n = createI18n(readPreferredLanguage());
 const loadDailyBrief = createLoadDailyBrief(
 	// `fetch` をそのまま渡すと this が外れるため、関数で包む
-	createFetchSummarizedArticleReader((url) => fetch(url), API_BASE_URL),
+	createFetchSummarizedDayReader((url) => fetch(url), API_BASE_URL),
 );
 const askBriefQuestion = createAskBriefQuestion(
 	createFetchBriefChatResponder((url, init) => fetch(url, init), API_BASE_URL),

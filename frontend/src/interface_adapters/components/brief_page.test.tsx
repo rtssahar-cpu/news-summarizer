@@ -48,7 +48,7 @@ const renderPage = (
 ) => {
 	window.history.replaceState(null, "", url);
 	const loadDailyBrief = vi.fn<LoadDailyBrief>((date) =>
-		Promise.resolve(buildDailyBrief(date, articles)),
+		Promise.resolve(buildDailyBrief(date, { articles, overview: null })),
 	);
 	const askBriefQuestion = vi.fn<AskBriefQuestion>(answer);
 	render(

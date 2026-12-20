@@ -1,4 +1,3 @@
-import type { SummarizedArticle } from "../../entities/article";
 import {
 	type CalendarDate,
 	formatCalendarDate,
@@ -8,7 +7,10 @@ import {
 	InvalidArticleApiResponseError,
 	UnexpectedArticleApiStatusError,
 } from "../../use_cases/errors";
-import type { SummarizedArticleReader } from "../../use_cases/summarized_article_reader";
+import type {
+	SummarizedDay,
+	SummarizedDayReader,
+} from "../../use_cases/summarized_day_reader";
 import { parseArticleListResponse } from "./article_api_response";
 import { isTemporarilyUnavailable } from "./http_status";
 
@@ -44,14 +46,12 @@ const readJsonBody = (response: Response): Promise<unknown> =>
 			: new ArticleApiUnavailableError(undefined, { cause: error });
 	});
 
-/** `GET {apiBaseUrl}/articles?date=YYYY-MM-DD` で記事を読み出すポートの実装 */
-export const createFetchSummarizedArticleReader = (
+/** `GET {apiBaseUrl}/articles?date=YYYY-MM-DD` で記事と今日の要点を読み出すポートの実装 */
+export const createFetchSummarizedDayReader = (
 	httpGet: HttpGet,
 	apiBaseUrl: string,
-): SummarizedArticleReader => ({
-	readSummarizedArticles: async (
-		date: CalendarDate,
-	): Promise<readonly SummarizedArticle[]> => {
+): SummarizedDayReader => ({
+	readSummarizedDay: async (date: CalendarDate): Promise<SummarizedDay> => {
 		const requestedDate = formatCalendarDate(date);
 		const query = new URLSearchParams({ date: requestedDate });
 		const response = await requestArticles(
@@ -64,6 +64,6 @@ export const createFetchSummarizedArticleReader = (
 				`${requestedDate} を頼んだが ${parsed.date} の応答が返りました`,
 			);
 		}
-		return parsed.articles;
+		return { articles: parsed.articles, overview: parsed.overview };
 	},
 });

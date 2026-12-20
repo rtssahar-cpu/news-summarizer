@@ -33,7 +33,9 @@ const UNCATEGORIZED_B = createArticle(3, []);
 const renderList = (articles: readonly SummarizedArticle[]) =>
 	render(
 		<I18nextProvider i18n={createI18n()}>
-			<BriefArticleList brief={buildDailyBrief(DEC_16, articles)} />
+			<BriefArticleList
+				brief={buildDailyBrief(DEC_16, { articles, overview: null })}
+			/>
 		</I18nextProvider>,
 	);
 
