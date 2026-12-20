@@ -16,6 +16,7 @@ const QUESTION: BriefQuestion = {
 	question: "1つ目は？",
 	model: "haiku",
 	effort: "medium",
+	language: "he",
 };
 
 const DELTA = 'event: delta\ndata: {"text": "回答"}\n\n';
@@ -66,6 +67,7 @@ describe("createFetchBriefChatResponder", () => {
 			],
 			model: "haiku",
 			effort: "medium",
+			language: "he",
 		});
 	});
 

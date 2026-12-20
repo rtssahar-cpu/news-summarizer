@@ -19,6 +19,7 @@ const BASE_QUESTION: BriefQuestion = {
 	question: "要点は？",
 	model: "sonnet",
 	effort: "low",
+	language: "ja",
 };
 
 const setUp = () => {
