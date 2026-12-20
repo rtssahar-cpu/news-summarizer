@@ -6,6 +6,8 @@ export const ja = {
 	brief: {
 		/** date は Intl.DateTimeFormat で作った日付（例: "12月16日(水)"） */
 		heading: "{{date}} 防衛ブリーフ",
+		/** ブラウザのタブの題名 */
+		pageTitle: "防衛ブリーフ",
 		previousDay: "前日",
 		nextDay: "翌日",
 		noArticles: "この日の記事はありません",
