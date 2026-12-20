@@ -49,7 +49,7 @@ DBへの保存・読み出し（`SqlAlchemyArticleRepository` / `SqlAlchemyArtic
 - `integration` マーカーを付けたテストは、普段の `pytest`（`pytest --cov`）では実行しない（`pyproject.toml` の `addopts`）
 - 接続先は `TEST_DATABASE_URL` で指定する。未設定、またはDB名が `_test` で終わらない場合は失敗する
   （テストのたびに `TRUNCATE` するため、開発用のDBを誤って消さないようにしている）
-- テストの前に毎回 `articles`・`summaries`・`article_translations` を `TRUNCATE` する（リポジトリが内部で `commit()` するため、ロールバックでは消せない）
+- テストの前に毎回 `articles`・`summaries`・`article_translations`・`daily_overviews` を `TRUNCATE` する（リポジトリが内部で `commit()` するため、ロールバックでは消せない）
 - Claude のAPIは呼ばない（APIキー不要）。マイグレーションは `alembic upgrade head` のみ確認し、`downgrade` は確認しない
 - ローカルでの実行（`docker compose` の `db` の中にテスト用DBを作る。作成は最初の1回だけ）:
 
@@ -358,8 +358,18 @@ DBへの保存・読み出し（`SqlAlchemyArticleRepository` / `SqlAlchemyArtic
      - 料金は1日約$0.04〜0.07（翻訳の実績の単価から計算）。渡した記事にないidと、空の文は0件だった
      - 基準はこの2日分を見ながら直したため、ほかの日でも安定するかは確認できていない。9-4の後に、実際の要点で確認すること
      - 英語とヘブライ語の自然さは、その言語を読める人には確認してもらっていない。ヘブライ語の文に英語の `the` が混ざった例が1件あった
-   - ⬜ 9-2. 要点を保存するテーブルと、保存・読み出しの処理（マイグレーションと総合テストを含む。本番のDBへの反映は、
-     8-4と同じくユーザーの確認後に、使うコードをマージする前に行う）
+   - ✅ 9-2. 要点を保存するテーブルと、保存・読み出しの処理（2026-12-20）
+     - エンティティは `DailyOverview`（`entities/daily_overview.py`）、ポートは `DailyOverviewRepository`（`save(day, overview)` /
+       `find_by_day(day)`。要点がない日は `None`）、実装は `SqlAlchemyDailyOverviewRepository`。`day` は要約した日（JST）
+     - **同じ日に日次処理を再実行したら、新しい要点で置き換える**（2026-12-20にユーザーと合意）。途中で止まった後の再実行で
+       増えた記事も、要点に入れるため。最初の要点を残す案は採らない
+     - テーブルは `daily_overviews`（リビジョンは `ccabe480c30c`）。1日1行で、結論と項目はJSONBに持つ。常に1日分をまとめて
+       読み書きし、置き換えも1行の更新で済むため。言語・項目ごとにテーブルを分ける案は採らない
+     - 3言語のどれかが空の文、`article_ids` が空または重複した項目は、エンティティの作成時に `ValueError` になる。
+       9-3で、渡した記事にないidを除いた後に空になった項目の扱いに注意すること
+     - `article_ids` はJSONの中にあり、DBの外部キーでは守られない。記事を削除する処理を足すときは見直す
+     - 言語を増やすときは、保存済みの行にその言語の文がないため、`LocalizedText` の読み出しも見直す
+     - ⬜ 本番のDB（Neon）へのマイグレーション。ユーザーの確認後に、9-4・9-5のコードをマージする前に行う
    - ⬜ 9-3. 要点を作る処理（ポート・Claudeによる実装・エラーの変換）。渡した記事にないidは、保存する前に除く。
      プロンプトとスキーマは9-1のものを使い、設定も試行と同じ（Sonnet 5.5・`effort: medium`・`max_tokens` 16000）にする
    - ⬜ 9-4. 日次処理への組み込み（翻訳の後）。要点を作れなくても、記事の要約・翻訳は残し、一覧は今までどおり表示できるようにする
