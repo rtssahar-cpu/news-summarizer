@@ -13,10 +13,12 @@ from app.frameworks.daily_job import (
     main,
     run_daily_job,
 )
+from app.use_cases.create_daily_overview import TodayOverviewCreator
 from app.use_cases.errors import (
     ArticleAnalysisRequestError,
     ArticleSourceUnavailableError,
     ArticleTranslationRequestError,
+    DailyOverviewRequestError,
     SourceStructureChangedError,
 )
 from app.use_cases.process_daily_articles import (
@@ -74,47 +76,73 @@ def make_translator(
     return translator
 
 
-def test_run_daily_job_translates_after_processing_articles() -> None:
+def make_overview_creator(error: Exception | None = None) -> MagicMock:
+    overview_creator: MagicMock = create_autospec(TodayOverviewCreator, instance=True)
+    overview_creator.run.side_effect = error
+    return overview_creator
+
+
+def test_run_daily_job_processes_articles_then_translates_then_creates_overview() -> None:
     calls = MagicMock()
     processor, translator = make_processor([make_result("mod")]), make_translator()
+    overview_creator = make_overview_creator()
     calls.attach_mock(processor.run, "process")
     calls.attach_mock(translator.run, "translate")
+    calls.attach_mock(overview_creator.run, "create_overview")
 
-    assert run_daily_job(processor, translator) == EXIT_SUCCESS
-    assert calls.mock_calls == [call.process(), call.translate()]
+    assert run_daily_job(processor, translator, overview_creator) == EXIT_SUCCESS
+    assert calls.mock_calls == [call.process(), call.translate(), call.create_overview()]
 
 
-def test_run_daily_job_translates_even_when_source_failed_and_returns_failure() -> None:
+def test_run_daily_job_continues_even_when_source_failed_and_returns_failure() -> None:
     results = [make_result("mhi", SourceStructureChangedError("mhi", "変更"))]
-    translator = make_translator()
+    translator, overview_creator = make_translator(), make_overview_creator()
 
-    assert run_daily_job(make_processor(results), translator) == EXIT_FAILURE
+    assert run_daily_job(make_processor(results), translator, overview_creator) == EXIT_FAILURE
     translator.run.assert_called_once_with()
+    overview_creator.run.assert_called_once_with()
 
 
-def test_run_daily_job_succeeds_when_some_articles_could_not_be_translated() -> None:
+def test_run_daily_job_creates_overview_when_some_articles_could_not_be_translated() -> None:
+    processor = make_processor([make_result("mod")])
     translator = make_translator(TranslationResult(translated_count=1, failed_count=2))
+    overview_creator = make_overview_creator()
 
-    assert run_daily_job(make_processor([make_result("mod")]), translator) == EXIT_SUCCESS
+    assert run_daily_job(processor, translator, overview_creator) == EXIT_SUCCESS
+    overview_creator.run.assert_called_once_with()
 
 
 def test_run_daily_job_logs_error_and_fails_when_processing_is_aborted(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     processor = make_processor(error=ArticleAnalysisRequestError("認証エラー"))
-    translator = make_translator()
+    translator, overview_creator = make_translator(), make_overview_creator()
 
-    assert run_daily_job(processor, translator) == EXIT_FAILURE
+    assert run_daily_job(processor, translator, overview_creator) == EXIT_FAILURE
     assert any(record.levelno == logging.ERROR for record in caplog.records)
     translator.run.assert_not_called()
+    overview_creator.run.assert_not_called()
 
 
 def test_run_daily_job_logs_error_and_fails_when_translation_is_aborted(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    processor = make_processor([make_result("mod")])
     translator = make_translator(error=ArticleTranslationRequestError("認証エラー"))
+    overview_creator = make_overview_creator()
 
-    assert run_daily_job(make_processor([make_result("mod")]), translator) == EXIT_FAILURE
+    assert run_daily_job(processor, translator, overview_creator) == EXIT_FAILURE
+    assert any(record.levelno == logging.ERROR for record in caplog.records)
+    overview_creator.run.assert_not_called()
+
+
+def test_run_daily_job_logs_error_and_fails_when_overview_creation_is_aborted(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    processor = make_processor([make_result("mod")])
+    overview_creator = make_overview_creator(error=DailyOverviewRequestError("認証エラー"))
+
+    assert run_daily_job(processor, make_translator(), overview_creator) == EXIT_FAILURE
     assert any(record.levelno == logging.ERROR for record in caplog.records)
 
 
@@ -138,6 +166,7 @@ def test_main_runs_daily_job_with_assembled_processor_and_returns_its_exit_code(
     monkeypatch.setattr(daily_job, "run_daily_job", fake_run_daily_job)
 
     assert main() == EXIT_SUCCESS
-    processor, translator = fake_run_daily_job.call_args.args
+    processor, translator, overview_creator = fake_run_daily_job.call_args.args
     assert isinstance(processor, DailyArticleProcessor)
     assert isinstance(translator, UntranslatedArticlesTranslator)
+    assert isinstance(overview_creator, TodayOverviewCreator)
