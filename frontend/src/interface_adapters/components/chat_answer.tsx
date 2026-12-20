@@ -1,5 +1,6 @@
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { detectTextDirection } from "../../entities/text_direction";
 import styles from "./chat_answer.module.css";
 
 type ChatAnswerProps = {
@@ -29,7 +30,7 @@ const MARKDOWN_COMPONENTS: Components = {
 
 /** AIの回答をMarkdown（箇条書き・表など）として表示する。回答に含まれるHTMLは描画しない */
 export const ChatAnswer = ({ answer }: ChatAnswerProps) => (
-	<div className={styles.answer}>
+	<div className={styles.answer} dir={detectTextDirection(answer)}>
 		<Markdown remarkPlugins={REMARK_PLUGINS} components={MARKDOWN_COMPONENTS}>
 			{answer}
 		</Markdown>

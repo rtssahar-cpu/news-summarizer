@@ -19,6 +19,17 @@ describe("ChatAnswer", () => {
 		expect(screen.getByRole("cell", { name: "UUV" })).toBeDefined();
 	});
 
+	test.each([
+		["NECが発表しました", "ltr"],
+		["NEC הודיעה", "rtl"],
+	])("回答「%s」を、回答の言語の向き（%s）で表示する", (answer, direction) => {
+		render(<ChatAnswer answer={answer} />);
+
+		expect(screen.getByText(answer).closest("[dir]")?.getAttribute("dir")).toBe(
+			direction,
+		);
+	});
+
 	test("リンクは別のタブで開き、開いた先からこの画面を操作させない", () => {
 		render(<ChatAnswer answer="[防衛省](https://www.mod.go.jp/)" />);
 
