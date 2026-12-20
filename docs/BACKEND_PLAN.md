@@ -305,7 +305,7 @@ DBへの保存・読み出し（`SqlAlchemyArticleRepository` / `SqlAlchemyArtic
        - 画面の言語を切り替えると、要約一覧のキャッシュは作り直しになる（切り替えた後の1問目だけ料金が上がる）
      - この後、フロントエンドの13〜15（`docs/FRONTEND_PLAN.md`）に進む
 
-9. ⬜ 今日の要点（その日の記事全体の要約。一覧の一番上に表示する。2026-12-20にユーザーと合意。
+9. ✅ 今日の要点（その日の記事全体の要約。一覧の一番上に表示する。2026-12-20にユーザーと合意。
    画面側は `docs/FRONTEND_PLAN.md` の16参照）
    - 目的: 読者が最初にこれだけを読み、今日どの記事を詳しく読むかを決められるようにする
    - 内容は、結論の1文（`conclusion`）と項目の一覧（`items`）。項目は見出し（`headline`）・詳細の1〜2文（`detail`）・
@@ -395,7 +395,16 @@ DBへの保存・読み出し（`SqlAlchemyArticleRepository` / `SqlAlchemyArtic
      - 実際のAPIとローカルのDBでの確認（2026-12-19の35件で1回）: 約25秒で作って保存でき、選ばれた記事は9-1の結果と同じ6項目だった
      - 本番の日次処理では未確認。マージした翌朝に、`今日の要点を保存しました` のINFOログと、要点の内容（9-1の基準がほかの日でも
        安定するか）を確認すること
-   - ⬜ 9-5. 一覧APIで要点も返す（要点がない日も一覧は返す。フロントエンドのテスト用のJSONも同じ変更をする）
+   - ✅ 9-5. 一覧APIで要点も返す（フロントエンドのテスト用のJSONも同じ変更をした。2026-12-20）
+     - 応答に `overview` を足した。形は下記「レスポンスの形」参照。要点がない日は `null` で、記事の一覧は今までどおり返す。
+       項目が0件の日は、`null` ではなく、`items` が空で `conclusion` だけがある
+     - 文は言語コード（`ja` / `en` / `he`）をキーにして3言語をまとめて返す。3言語とも必ずある（記事の `translations` と違い、日本語も中に入る）
+     - ユースケースは `SummarizedDayReader`（`read_summarized_day.py`）。`SummarizedArticleLister` と `DailyOverviewRepository` を使い、
+       記事の一覧と要点を `SummarizedDay` にまとめる。日次処理とAIとの対話は、今までどおり `SummarizedArticleLister` を使う
+     - 要点の読み出しでDBのエラーが起きたら、一覧だけを返さず、一覧のエラーと同じ500にする（「要点がない日」と見分けられなくなるため）
+     - ローカルのDBの実データで確認: 2026-12-19は35件と要点6項目が返り、`article_ids` はすべて同じ応答の記事にあった。
+       2026-10-28は34件と `null` が返った
+     - 今の画面は `overview` を読み捨てるため、フロントエンドの16より先に本番へ出しても壊れない
    - この後、フロントエンドの16に進む
 
 ### データソースに関する注意点（防衛省）
@@ -733,16 +742,21 @@ RSSでお知らせ一覧を取得→PDFテキスト抽出、という経路で�
 - **レスポンスの形:** 日付付きで包み、フィールド名はsnake_case（2026-11-25にユーザーと合意）。`date` は一覧の対象日（JST）で、
   `date` を省略した場合もどの日の一覧かをフロントエンドが分かるようにするため。後から項目を足しても既存の読み取りが壊れない
   ```json
-  {"date": "2026-11-18", "articles": [{"article_id": 1, "source": "mod", "url": "...", "title": "...",
+  {"date": "2026-11-18",
+   "overview": {"conclusion": {"ja": "...", "en": "...", "he": "..."},
+     "items": [{"article_ids": [1], "headline": {"ja": "...", "en": "...", "he": "..."},
+       "detail": {"ja": "...", "en": "...", "he": "..."}}]},
+   "articles": [{"article_id": 1, "source": "mod", "url": "...", "title": "...",
     "published_at": "2026-11-18T00:00:00+09:00", "summary_text": "...", "matched_categories": ["standoff_missile"],
     "mentions_price": false, "mentions_israel": false, "summarized_at": "2026-11-17T21:00:00Z",
     "translations": {"en": {"title": "...", "summary_text": "..."}, "he": {"title": "...", "summary_text": "..."}}}]}
   ```
+  - 今日の要点がない日は `overview` が `null` になる（9-5参照）
   - `date` の形式が `YYYY-MM-DD` でない場合は、FastAPIの検証により422を返す
-- **ルーターへのユースケースの注入:** `build_articles_router` は、リクエストごとに `SummarizedArticleLister` を `yield` する
+- **ルーターへのユースケースの注入:** `build_articles_router` は、リクエストごとに `SummarizedDayReader` を `yield` する
   ジェネレーター関数（FastAPIの依存関数）を受け取る。`yield` の後でSessionを閉じられるようにするため。Sessionの生成と
   ユースケースの組み立ては `asgi.py` が担う（ステップ6-5）
-- **アプリの組み立て（`asgi.py`）:** `provide_summarized_article_lister` がリクエストごとに `SessionLocal()` を開き、
+- **アプリの組み立て（`asgi.py`）:** `provide_summarized_day_reader` がリクエストごとに `SessionLocal()` を開き、
   `with` を抜けるとき（応答の後）に閉じる。`create_app` はこの依存関数を引数で受け取り、テストではDBを使わない関数に差し替える
 - **ローカルでの動作確認（2026-11-28、`docker compose` の `db` / `backend`）:** `GET /articles?date=2026-10-28` で34件が
   発表日の新しい順に返り、`date=2026-1028` は422、`date` 省略時は今日（JST）の日付・空の一覧が返った。`db` を止めると
