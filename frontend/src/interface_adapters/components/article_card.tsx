@@ -1,24 +1,34 @@
 import { useTranslation } from "react-i18next";
-import type { SummarizedArticle } from "../../entities/article";
+import {
+	type SummarizedArticle,
+	selectArticleText,
+} from "../../entities/article";
+import { useLanguage } from "../hooks/use_language";
 import { translateCategory, translateSource } from "../i18n/display_names";
 import { formatPublishedAt } from "../i18n/format_published_at";
 import styles from "./article_card.module.css";
-
-/** タイトルと要約は、画面の言語によらず日本語で表示する。dir="rtl" の画面でも句読点の位置が崩れないよう、向きも指定する */
-const ARTICLE_TEXT_ATTRIBUTES = { lang: "ja", dir: "ltr" } as const;
 
 type ArticleCardProps = {
 	readonly article: SummarizedArticle;
 };
 
-/** 記事1件（タイトル・分類・要約・ソースと公開日時・元記事へのリンク） */
+/**
+ * 記事1件（タイトル・分類・要約・ソースと公開日時・元記事へのリンク）。
+ * タイトルと要約は画面の言語の訳で、訳がなければ日本語で表示する
+ */
 export const ArticleCard = ({ article }: ArticleCardProps) => {
 	const { t, i18n } = useTranslation();
+	const text = selectArticleText(article, useLanguage());
+	// 訳がない記事は画面の言語と違う日本語になる。句読点の位置などが崩れないよう、実際の文の言語と向きを付ける
+	const textAttributes = {
+		lang: text.language,
+		dir: i18n.dir(text.language),
+	};
 
 	return (
 		<article className={styles.card}>
-			<h2 className={styles.title} {...ARTICLE_TEXT_ATTRIBUTES}>
-				{article.title}
+			<h2 className={styles.title} {...textAttributes}>
+				{text.title}
 			</h2>
 			{article.matchedCategories.length > 0 && (
 				<ul className={styles.categories} aria-label={t("article.categories")}>
@@ -29,8 +39,8 @@ export const ArticleCard = ({ article }: ArticleCardProps) => {
 					))}
 				</ul>
 			)}
-			<p className={styles.summary} {...ARTICLE_TEXT_ATTRIBUTES}>
-				{article.summaryText}
+			<p className={styles.summary} {...textAttributes}>
+				{text.summaryText}
 			</p>
 			<footer className={styles.meta}>
 				<span>{translateSource(t, article.source)}</span>

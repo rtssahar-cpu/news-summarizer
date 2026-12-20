@@ -25,7 +25,9 @@ const ARTICLE: SummarizedArticle = {
 	mentionsPrice: false,
 	mentionsIsrael: false,
 	summarizedAt: new Date("2026-12-16T01:00:00Z"),
-	translations: {},
+	translations: {
+		en: { title: "Deployment", summaryText: "Overview: Planned." },
+	},
 };
 
 const answer: AskBriefQuestion = async function* ({ question }) {
@@ -131,7 +133,7 @@ describe("BriefPage", () => {
 		},
 	);
 
-	test("言語を切り替えると、記事を読み込み直さず、会話を残したまま文言だけを変える", async () => {
+	test("言語を切り替えると、記事を読み込み直さず、会話を残したまま文言と記事の訳を変える", async () => {
 		const { loadDailyBrief } = renderPage("/", [ARTICLE]);
 		fireEvent.change(await screen.findByRole("textbox"), {
 			target: { value: "予定は？" },
@@ -144,6 +146,8 @@ describe("BriefPage", () => {
 		expect(
 			await screen.findByRole("button", { name: "Previous day" }),
 		).toBeDefined();
+		expect(screen.getByText("Deployment")).toBeDefined();
+		expect(screen.queryByText(ARTICLE.title)).toBeNull();
 		expect(screen.getByText("予定は？への回答")).toBeDefined();
 		expect(loadDailyBrief).toHaveBeenCalledTimes(1);
 	});
