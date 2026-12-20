@@ -56,7 +56,7 @@ class TestErrorBoundary extends Component<
 }
 
 const emptyBrief = (date: CalendarDate): DailyBrief =>
-	buildDailyBrief(date, []);
+	buildDailyBrief(date, { articles: [], overview: null });
 
 describe("useDailyBrief", () => {
 	afterEach(() => {
