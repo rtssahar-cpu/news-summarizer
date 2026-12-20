@@ -1,0 +1,49 @@
+.overview {
+	margin-block: 1rem;
+	padding: 1rem;
+	border-radius: 0.5rem;
+	background-color: #f3f6fb;
+}
+
+.heading {
+	margin-block: 0 0.5rem;
+	font-size: 1.1rem;
+}
+
+.conclusion {
+	margin: 0;
+	font-weight: bold;
+	line-height: 1.6;
+}
+
+.items {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.item {
+	margin-block-start: 1rem;
+}
+
+.headline {
+	margin: 0;
+	font-size: 1rem;
+}
+
+.detail {
+	margin-block: 0.25rem;
+	line-height: 1.6;
+}
+
+.links {
+	margin: 0;
+	padding-inline-start: 1.25rem;
+	font-size: 0.85rem;
+	line-height: 1.6;
+}
+
+/* 「戻る」でリンクに戻したとき、上にある見出しと詳細も見えるようにする */
+.links a {
+	scroll-margin-block-start: 10rem;
+}
