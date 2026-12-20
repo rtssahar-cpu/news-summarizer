@@ -281,7 +281,12 @@ DBへの保存・読み出し（`SqlAlchemyArticleRepository` / `SqlAlchemyArtic
        - 本番の過去の記事161件は、2026-12-20にユーザーの依頼で、dev-vmから同じユースケースを1回だけ実行して訳し終えた
          （4件ずつ並行で実行。翻訳の失敗は0件、トークン数からの計算で約$2.3）。マージ後の日次処理は、新しい記事だけを訳す
        - 途中で Anthropic API の残高が不足し、一度止まった（クレジットの追加後に続きから再開）。残高不足は日次処理の要約も止める
-     - ⬜ 8-7. 一覧APIで3言語をまとめて返す（フロントエンドのテスト用のJSONも同じ変更をする）
+     - ✅ 8-7. 一覧APIで3言語をまとめて返す（フロントエンドのテスト用のJSONも同じ変更をする。2026-12-20）
+       - 記事ごとに `translations`（言語コード `en` / `he` をキーにした `title` / `summary_text`）を足した。`title` / `summary_text` は
+         日本語のまま変えない（今の画面を壊さないため）。翻訳がない記事は `translations` が空の `{}` になる。形は下記「レスポンスの形」参照
+       - `ArticleSummaryReader` が返す `SummarizedArticle` に `translations` を足した。翻訳は `selectinload` でまとめて読み出し、
+         クエリは記事の件数によらず2回（総合テストで確認）。AIとの対話（8-8）も同じ読み出しを使うため、訳を追加の取得なしで使える
+       - 画面側で `translations` を読み取る変更は、フロントエンドの15で行う（今は読み捨てている）
      - ⬜ 8-8. AIとの対話で、利用者の言語を受け取り、その言語で答える
      - この後、フロントエンドの13〜15（`docs/FRONTEND_PLAN.md`）に進む
 
@@ -613,8 +618,8 @@ RSSでお知らせ一覧を取得→PDFテキスト抽出、という経路で�
   `ArticleSummaryReader` に渡す。`day` を省略した場合の「今日（JST）」の判定もユースケースが担う（日付の区切りは業務上のルールのため）。
   現在時刻は `clock`（タイムゾーン付きの日時を返す関数）として注入し、テストで固定できるようにしている。
   `ArticleStorageError` は捕捉せず呼び出し元（controller）へ伝える
-- **読み出しの実装（`SqlAlchemyArticleSummaryReader`）:** 記事と要約は `contains_eager` で1回のクエリで読み出す（記事ごとの
-  追加クエリを避けるため）。発表日が同じ記事は `id` の降順で並べ、順序を一定にする。単体テストはSessionをモックにしており、
+- **読み出しの実装（`SqlAlchemyArticleSummaryReader`）:** 記事と要約は `contains_eager` で1回、翻訳は `selectinload` でもう1回の
+  クエリで読み出す（記事ごとの追加クエリを避けるため）。発表日が同じ記事は `id` の降順で並べ、順序を一定にする。単体テストはSessionをモックにしており、
   実DBでの動作はローカルの `db` コンテナで確認済み（2026-10-27 15:26 UTC〜に要約した34件が、JSTの2026-10-28の範囲で
   発表日の新しい順に返り、該当なしの期間は空のタプルになった）。2026-11-29からは総合テスト（実DB）でもCIで確認している
 - **レスポンスの形:** 日付付きで包み、フィールド名はsnake_case（2026-11-25にユーザーと合意）。`date` は一覧の対象日（JST）で、
@@ -622,7 +627,8 @@ RSSでお知らせ一覧を取得→PDFテキスト抽出、という経路で�
   ```json
   {"date": "2026-11-18", "articles": [{"article_id": 1, "source": "mod", "url": "...", "title": "...",
     "published_at": "2026-11-18T00:00:00+09:00", "summary_text": "...", "matched_categories": ["standoff_missile"],
-    "mentions_price": false, "mentions_israel": false, "summarized_at": "2026-11-17T21:00:00Z"}]}
+    "mentions_price": false, "mentions_israel": false, "summarized_at": "2026-11-17T21:00:00Z",
+    "translations": {"en": {"title": "...", "summary_text": "..."}, "he": {"title": "...", "summary_text": "..."}}}]}
   ```
   - `date` の形式が `YYYY-MM-DD` でない場合は、FastAPIの検証により422を返す
 - **ルーターへのユースケースの注入:** `build_articles_router` は、リクエストごとに `SummarizedArticleLister` を `yield` する
