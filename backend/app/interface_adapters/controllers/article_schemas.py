@@ -4,6 +4,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app.entities.article_translation import TranslationLanguage
 from app.entities.category import Category
+from app.entities.daily_overview import DailyOverview, LocalizedText, OverviewItem
 from app.use_cases.article_summary_reader import SummarizedArticle
 
 
@@ -57,6 +58,54 @@ class SummarizedArticleResponse(BaseModel):
                 )
                 for translation in article.translations
             },
+        )
+
+
+class LocalizedTextResponse(BaseModel):
+    """同じ内容を3つの言語で書いた文。キーは言語コードで、3言語とも必ずある。"""
+
+    model_config = ConfigDict(frozen=True)
+
+    ja: str
+    en: str
+    he: str
+
+    @classmethod
+    def from_localized_text(cls, text: LocalizedText) -> "LocalizedTextResponse":
+        return cls(ja=text.japanese, en=text.english, he=text.hebrew)
+
+
+class OverviewItemResponse(BaseModel):
+    """今日の要点の1項目。`article_ids` は元にした記事の `article_id`。"""
+
+    model_config = ConfigDict(frozen=True)
+
+    article_ids: list[int]
+    headline: LocalizedTextResponse
+    detail: LocalizedTextResponse
+
+    @classmethod
+    def from_overview_item(cls, item: OverviewItem) -> "OverviewItemResponse":
+        return cls(
+            article_ids=list(item.article_ids),
+            headline=LocalizedTextResponse.from_localized_text(item.headline),
+            detail=LocalizedTextResponse.from_localized_text(item.detail),
+        )
+
+
+class DailyOverviewResponse(BaseModel):
+    """今日の要点。知っておく必要のある記事がない日は、`items` が空で `conclusion` だけになる。"""
+
+    model_config = ConfigDict(frozen=True)
+
+    conclusion: LocalizedTextResponse
+    items: list[OverviewItemResponse]
+
+    @classmethod
+    def from_daily_overview(cls, overview: DailyOverview) -> "DailyOverviewResponse":
+        return cls(
+            conclusion=LocalizedTextResponse.from_localized_text(overview.conclusion),
+            items=[OverviewItemResponse.from_overview_item(item) for item in overview.items],
         )
 
 
