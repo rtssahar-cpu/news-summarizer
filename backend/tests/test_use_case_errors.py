@@ -14,6 +14,8 @@ from app.use_cases.errors import (
     BriefChatRequestError,
     BriefChatUnavailableError,
     BriefNotFoundError,
+    DailyOverviewRequestError,
+    DailyOverviewUnavailableError,
     ExternalServiceError,
     InternalError,
     SourceStructureChangedError,
@@ -134,3 +136,20 @@ def test_article_translation_request_error_is_internal_error() -> None:
     assert isinstance(error, InternalError)
     assert error.reason == "HTTP 401"
     assert str(error) == "翻訳サービスがリクエストを受け付けません: HTTP 401"
+
+
+def test_daily_overview_unavailable_error_holds_day_and_reason() -> None:
+    error = DailyOverviewUnavailableError(day=date(2026, 12, 19), reason="応答が拒否されました")
+
+    assert isinstance(error, ExternalServiceError)
+    assert error.day == date(2026, 12, 19)
+    assert error.reason == "応答が拒否されました"
+    assert str(error) == "2026-12-19 の要点を作れません: 応答が拒否されました"
+
+
+def test_daily_overview_request_error_is_internal_error() -> None:
+    error = DailyOverviewRequestError(reason="HTTP 401")
+
+    assert isinstance(error, InternalError)
+    assert error.reason == "HTTP 401"
+    assert str(error) == "要点を作るサービスがリクエストを受け付けません: HTTP 401"
