@@ -254,8 +254,9 @@ DBへの保存・読み出し（`SqlAlchemyArticleRepository` / `SqlAlchemyArtic
          実装は `SqlAlchemyArticleTranslationRepository`
        - 「訳がない記事」は、翻訳の行が1つもない記事とする。**`save_translations` には必ず全言語をまとめて渡すこと**
          （1言語だけ保存すると、残りの言語は訳されないままになる）。言語を増やすときは、この条件も見直す
-       - ⬜ **本番のDB（Neon）へのマイグレーション（`alembic upgrade head`）。デプロイでは自動実行されないため、
-         8-6 をマージする前にユーザーの確認を取って行う**（テーブルの追加だけなので、先に行っても今の本番の動作に影響しない）
+       - ✅ 本番のDB（Neon）へのマイグレーション（2026-12-20、ユーザーの確認後に実行。リビジョンは `b9a776ab4cc1`）。
+         デプロイでは自動実行されないため、今後もマイグレーションを足したら、それを使うコードをマージする前に手で行う。
+         この時点で訳がない記事は161件のため、8-6 のマージ後、2回の日次処理に分けて訳される見込み（合計約$2.9）
      - ✅ 8-5. Sonnet 5.5で訳す処理（2026-12-20）
        - ポートは `ArticleTranslator`（`translate(article: UntranslatedArticle)` が全言語の翻訳をまとめて返す。そのまま
          `save_translations` に渡せる）、実装は `ClaudeArticleTranslator`。プロンプトは `article_translation_prompt.py`、
