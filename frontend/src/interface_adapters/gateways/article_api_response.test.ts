@@ -9,6 +9,14 @@ const withFirstArticle = (overrides: Record<string, unknown>): unknown => ({
 	articles: [{ ...validResponse.articles[0], ...overrides }],
 });
 
+// fixture の要点を書き換えた応答を作る
+const withOverview = (overview: unknown): unknown => ({
+	...validResponse,
+	overview,
+});
+
+const CONCLUSION = validResponse.overview.conclusion;
+
 describe("parseArticleListResponse", () => {
 	test("バックエンドと同じ形の応答を記事の型に変換する", () => {
 		const parsed = parseArticleListResponse(validResponse);
@@ -34,6 +42,28 @@ describe("parseArticleListResponse", () => {
 		expect(parsed.articles[1]?.translations).toEqual({});
 	});
 
+	test("今日の要点を変換する", () => {
+		expect(parseArticleListResponse(validResponse).overview).toEqual({
+			conclusion: { ja: "結論。", en: "Conclusion.", he: "מסקנה." },
+			items: [
+				{
+					articleIds: [1, 2],
+					headline: { ja: "見出し", en: "Headline", he: "כותרת" },
+					detail: { ja: "詳細。", en: "Detail.", he: "פירוט." },
+				},
+			],
+		});
+	});
+
+	test("要点がない日は null、項目が0件の日は結論だけにする", () => {
+		expect(parseArticleListResponse(withOverview(null)).overview).toBeNull();
+		expect(
+			parseArticleListResponse(
+				withOverview({ conclusion: CONCLUSION, items: [] }),
+			).overview,
+		).toEqual({ conclusion: CONCLUSION, items: [] });
+	});
+
 	test("画面が知らない分類のキーも受け付ける", () => {
 		const body = withFirstArticle({ matched_categories: ["new_category"] });
 		expect(
@@ -51,13 +81,25 @@ describe("parseArticleListResponse", () => {
 
 	test.each([
 		["JSONがオブジェクトでない", null],
-		["date がない", { articles: [] }],
-		["date が実在しない日", { date: "2026-02-30", articles: [] }],
+		["date がない", { ...validResponse, date: undefined }],
+		["date が実在しない日", { ...validResponse, date: "2026-02-30" }],
 		["項目が足りない", withFirstArticle({ title: undefined })],
 		["translations がない", withFirstArticle({ translations: undefined })],
 		[
 			"訳の項目が足りない",
 			withFirstArticle({ translations: { en: { title: "Notice" } } }),
+		],
+		["overview がない", withOverview(undefined)],
+		[
+			"要点の文に足りない言語がある",
+			withOverview({ conclusion: { ja: "結論。", en: "End." }, items: [] }),
+		],
+		[
+			"要点の項目に記事のidがない",
+			withOverview({
+				conclusion: CONCLUSION,
+				items: [{ headline: CONCLUSION, detail: CONCLUSION }],
+			}),
 		],
 		["型が違う", withFirstArticle({ article_id: "1" })],
 		[

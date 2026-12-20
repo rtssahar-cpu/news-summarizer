@@ -1,5 +1,9 @@
 import { z } from "zod";
 import type { ArticleText, SummarizedArticle } from "../../entities/article";
+import type {
+	DailyOverview,
+	OverviewItem,
+} from "../../entities/daily_overview";
 import { InvalidArticleApiResponseError } from "../../use_cases/errors";
 
 // 日時は時差つき（"Z" または "+09:00"）だけを受け付ける。時差のない日時は解釈が環境で変わるため不正とする
@@ -54,15 +58,46 @@ const summarizedArticleSchema = z
 		}),
 	);
 
+// バックエンドの `LocalizedTextResponse` に対応する。3言語とも必ずある
+const localizedTextSchema = z.object({
+	ja: z.string(),
+	en: z.string(),
+	he: z.string(),
+});
+
+// バックエンドの `OverviewItemResponse` に対応する
+const overviewItemSchema = z
+	.object({
+		article_ids: z.array(z.number().int()),
+		headline: localizedTextSchema,
+		detail: localizedTextSchema,
+	})
+	.transform(
+		(item): OverviewItem => ({
+			articleIds: item.article_ids,
+			headline: item.headline,
+			detail: item.detail,
+		}),
+	);
+
+// バックエンドの `DailyOverviewResponse` に対応する
+const dailyOverviewSchema = z.object({
+	conclusion: localizedTextSchema,
+	items: z.array(overviewItemSchema),
+});
+
 // バックエンドの `SummarizedArticleListResponse` に対応する
 const articleListResponseSchema = z.object({
 	date: z.iso.date(),
+	// 要点がない日は null。項目ごとないのは、応答の形の不正とする
+	overview: dailyOverviewSchema.nullable(),
 	articles: z.array(summarizedArticleSchema),
 });
 
 /** `GET /articles` の応答。`date` は "YYYY-MM-DD"（頼んだ日との照合は呼び出し側で行う） */
 export type ArticleListResponse = {
 	readonly date: string;
+	readonly overview: DailyOverview | null;
 	readonly articles: readonly SummarizedArticle[];
 };
 
