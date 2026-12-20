@@ -1,4 +1,8 @@
-from app.interface_adapters.gateways.models import ArticleModel, SummaryModel
+from app.interface_adapters.gateways.models import (
+    ArticleModel,
+    ArticleTranslationModel,
+    SummaryModel,
+)
 
 
 def test_article_model_table_name_and_key_columns() -> None:
@@ -24,3 +28,12 @@ def test_summary_model_classification_columns_are_required() -> None:
     assert columns["matched_categories"].nullable is False
     assert columns["mentions_price"].nullable is False
     assert columns["mentions_israel"].nullable is False
+
+
+def test_article_translation_model_has_one_row_per_article_and_language() -> None:
+    table = ArticleTranslationModel.__table__
+    foreign_key = next(iter(table.columns["article_id"].foreign_keys))
+
+    assert ArticleTranslationModel.__tablename__ == "article_translations"
+    assert [column.name for column in table.primary_key] == ["article_id", "language"]
+    assert foreign_key.column.table.name == "articles"

@@ -31,3 +31,15 @@ class SummaryModel(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
     article: Mapped["ArticleModel"] = relationship(back_populates="summary")
+
+
+class ArticleTranslationModel(Base):
+    """記事のタイトルと要約の翻訳。1記事・1言語につき1行で、翻訳がない記事には行がない。"""
+
+    __tablename__ = "article_translations"
+
+    article_id: Mapped[int] = mapped_column(ForeignKey("articles.id"), primary_key=True)
+    language: Mapped[str] = mapped_column(String(10), primary_key=True)
+    # 訳したタイトルは原文より長くなるため、articles.title のような文字数の上限を設けない
+    title: Mapped[str] = mapped_column(Text)
+    summary_text: Mapped[str] = mapped_column(Text)
