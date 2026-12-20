@@ -49,7 +49,7 @@ DBへの保存・読み出し（`SqlAlchemyArticleRepository` / `SqlAlchemyArtic
 - `integration` マーカーを付けたテストは、普段の `pytest`（`pytest --cov`）では実行しない（`pyproject.toml` の `addopts`）
 - 接続先は `TEST_DATABASE_URL` で指定する。未設定、またはDB名が `_test` で終わらない場合は失敗する
   （テストのたびに `TRUNCATE` するため、開発用のDBを誤って消さないようにしている）
-- テストの前に毎回 `articles`・`summaries` を `TRUNCATE` する（リポジトリが内部で `commit()` するため、ロールバックでは消せない）
+- テストの前に毎回 `articles`・`summaries`・`article_translations` を `TRUNCATE` する（リポジトリが内部で `commit()` するため、ロールバックでは消せない）
 - Claude のAPIは呼ばない（APIキー不要）。マイグレーションは `alembic upgrade head` のみ確認し、`downgrade` は確認しない
 - ローカルでの実行（`docker compose` の `db` の中にテスト用DBを作る。作成は最初の1回だけ）:
 
@@ -232,7 +232,7 @@ DBへの保存・読み出し（`SqlAlchemyArticleRepository` / `SqlAlchemyArtic
          → Haiku 3件、Sonnet 2件、Azure 0件、差がない 1件
        - 2言語の合計（12問）: Haiku 4件、Sonnet 4件、Azure 1件、差がない 3件。各言語6問だけの結果で、読みやすさで選ばれた訳にも
          誤りがある（Haikuは `26` のヘブライ語で、締結済みの契約を「締結する予定」と訳し、`55` で会社名を誤った）
-     - 🟡 8-3. 翻訳の方法の決定（済み）と、翻訳の実装のステップ分け（**これから**）
+     - ✅ 8-3. 翻訳の方法の決定と、翻訳の実装のステップ分け（2026-12-20。8-4〜8-8）
        - **翻訳にはSonnet 5.5を使う**（2026-12-19にユーザーと合意）。`effort: medium` で、1回の呼び出しで英語とヘブライ語を
          まとめて訳す（比較と同じ形）
        - Azure Translatorは、ヘブライ語の人の確認で1件も選ばれず、差が小さくなかったため採らない
@@ -241,6 +241,26 @@ DBへの保存・読み出し（`SqlAlchemyArticleRepository` / `SqlAlchemyArtic
          過去の記事の翻訳は、100件で約$1.6（一度だけ）
        - 実装のプロンプトには、和暦を西暦に直す指示を入れる。ヘブライ語で車両の「編成」を「両」と訳した誤りがあったため、
          数量の単位を変えない指示も入れる
+   - 翻訳の実装（2026-12-20にユーザーと合意）
+     - **まだ訳がない記事を、毎朝の要約の後に、要約した日時の新しい順に最大100件訳す。** 翻訳に失敗した記事は翌朝に自動で
+       やり直され、過去の記事も同じ仕組みで訳されるため、過去の分の専用の処理は作らない（その日に保存した記事だけを訳し、
+       過去の分は別のコマンドで訳す案は、失敗した記事が日本語のまま残るため採らない）。100件で約18分・約$1.6の見込みで、
+       Jobの制限時間（30分）に収まる
+     - ✅ 8-4. 翻訳を保存するテーブルと、保存・読み出しの処理（2026-12-20）
+       - テーブルは `article_translations`（主キーは記事のidと言語コード `en` / `he`）。`summaries` に列は足さない（要約の保存に
+         影響せず、翻訳がない記事は「行がない」だけで表せるため）。タイトルは訳すと長くなるため、文字数の上限を設けない
+       - エンティティは `ArticleTranslation`・`TranslationLanguage`（`article_translation.py`）、ポートは
+         `ArticleTranslationRepository`（`list_untranslated(limit)` / `save_translations(article_id, translations)`）、
+         実装は `SqlAlchemyArticleTranslationRepository`
+       - 「訳がない記事」は、翻訳の行が1つもない記事とする。**`save_translations` には必ず全言語をまとめて渡すこと**
+         （1言語だけ保存すると、残りの言語は訳されないままになる）。言語を増やすときは、この条件も見直す
+       - ⬜ **本番のDB（Neon）へのマイグレーション（`alembic upgrade head`）。デプロイでは自動実行されないため、
+         8-6 をマージする前にユーザーの確認を取って行う**（テーブルの追加だけなので、先に行っても今の本番の動作に影響しない）
+     - ⬜ 8-5. Sonnet 5.5で訳す処理（ポート・プロンプト・APIの呼び出し・エラーの変換。プロンプトの注意点は 8-3 参照）
+     - ⬜ 8-6. 日次処理への組み込み（要約の後に、`list_untranslated` の記事を1件ずつ訳して保存する）
+     - ⬜ 8-7. 一覧APIで3言語をまとめて返す（フロントエンドのテスト用のJSONも同じ変更をする）
+     - ⬜ 8-8. AIとの対話で、利用者の言語を受け取り、その言語で答える
+     - この後、フロントエンドの13〜15（`docs/FRONTEND_PLAN.md`）に進む
 
 ### データソースに関する注意点（防衛省）
 
