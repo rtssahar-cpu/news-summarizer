@@ -76,6 +76,7 @@ describe("BriefChatPanel", () => {
 			question: "質問2",
 			model: "sonnet",
 			effort: "low",
+			language: "ja",
 			history: [{ question: "質問1", answer: "質問1への回答" }],
 		});
 	});

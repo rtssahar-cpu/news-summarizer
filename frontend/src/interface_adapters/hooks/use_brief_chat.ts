@@ -11,6 +11,7 @@ import {
 	briefChatReducer,
 	type ChatQuestion,
 	toChatHistory,
+	toChatQuestion,
 } from "./brief_chat_state";
 
 export type UseBriefChatResult = {
@@ -92,10 +93,7 @@ export const useBriefChat = (
 		throw unexpected.error;
 	}
 
-	const send = (
-		{ question, model, effort }: ChatQuestion,
-		startAction: BriefChatAction,
-	) => {
+	const send = (chatQuestion: ChatQuestion, startAction: BriefChatAction) => {
 		if (answeringRef.current !== null) {
 			return;
 		}
@@ -105,8 +103,7 @@ export const useBriefChat = (
 		dispatch(startAction);
 		const history = toChatHistory(turns);
 		void receiveAnswer(
-			() =>
-				askBriefQuestion({ question, model, effort, date, history }, signal),
+			() => askBriefQuestion({ ...chatQuestion, date, history }, signal),
 			signal,
 			dispatch,
 		)
@@ -125,7 +122,7 @@ export const useBriefChat = (
 	const retry = () => {
 		const lastTurn = turns.at(-1);
 		if (lastTurn?.progress.status === "failed") {
-			send(lastTurn, { type: "retried" });
+			send(toChatQuestion(lastTurn), { type: "retried" });
 		}
 	};
 

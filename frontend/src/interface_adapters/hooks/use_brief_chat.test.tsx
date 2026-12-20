@@ -18,11 +18,13 @@ const QUESTION: ChatQuestion = {
 	question: "要点は？",
 	model: "sonnet",
 	effort: "low",
+	language: "ja",
 };
 const NEXT_QUESTION: ChatQuestion = {
 	question: "詳しく",
 	model: "opus",
 	effort: "high",
+	language: "en",
 };
 
 type AnswerController = ReadableStreamDefaultController<string>;

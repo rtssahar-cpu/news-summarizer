@@ -14,6 +14,7 @@ const COMPLETED_TURN: ChatTurn = {
 	question: "UUVの記事はありますか",
 	model: "sonnet",
 	effort: "low",
+	language: "ja",
 	answer: "**2件**あります",
 	progress: { status: "completed" },
 };

@@ -27,6 +27,7 @@ const toRequestBody = (briefQuestion: BriefQuestion): string =>
 		]),
 		model: briefQuestion.model,
 		effort: briefQuestion.effort,
+		language: briefQuestion.language,
 	});
 
 const requestAnswer = async (

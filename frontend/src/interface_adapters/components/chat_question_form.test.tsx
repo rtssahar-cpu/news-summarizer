@@ -37,6 +37,7 @@ describe("ChatQuestionForm", () => {
 			question: "UUVとは",
 			model: "sonnet",
 			effort: "low",
+			language: "ja",
 		});
 		expect(input().value).toBe("");
 	});
@@ -63,6 +64,7 @@ describe("ChatQuestionForm", () => {
 				question: "UUVとは",
 				model: "sonnet",
 				effort: "low",
+				language: "ja",
 			});
 		},
 	);
@@ -80,7 +82,7 @@ describe("ChatQuestionForm", () => {
 		type("2問目");
 		fireEvent.click(sendButton());
 
-		const options = { model: "opus", effort: "high" };
+		const options = { model: "opus", effort: "high", language: "ja" };
 		expect(onSubmit.mock.calls).toEqual([
 			[{ question: "1問目", ...options }],
 			[{ question: "2問目", ...options }],

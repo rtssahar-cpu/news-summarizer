@@ -5,7 +5,10 @@ import type {
 } from "../../use_cases/brief_chat_responder";
 
 /** 利用者が送った内容。再送では同じ内容をそのまま送る */
-export type ChatQuestion = Pick<BriefQuestion, "question" | "model" | "effort">;
+export type ChatQuestion = Pick<
+	BriefQuestion,
+	"question" | "model" | "effort" | "language"
+>;
 
 type AnswerProgress =
 	| { readonly status: "answering" | "completed" | "stopped" }
@@ -27,10 +30,16 @@ export type BriefChatAction =
 	| { readonly type: "retried" }
 	| { readonly type: "cleared" };
 
-const startTurn = ({ question, model, effort }: ChatQuestion): ChatTurn => ({
+/** 会話の1組から、利用者が送った内容だけを取り出す（再送で、回答や進み具合を含めないため） */
+export const toChatQuestion = ({
 	question,
 	model,
 	effort,
+	language,
+}: ChatQuestion): ChatQuestion => ({ question, model, effort, language });
+
+const startTurn = (question: ChatQuestion): ChatTurn => ({
+	...toChatQuestion(question),
 	answer: "",
 	progress: { status: "answering" },
 });

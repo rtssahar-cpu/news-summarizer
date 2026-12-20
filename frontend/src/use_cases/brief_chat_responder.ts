@@ -1,4 +1,5 @@
 import type { CalendarDate } from "../entities/calendar_date";
+import type { Language } from "../entities/language";
 
 /** 回答に使うAIのモデル（右ほど高性能で、料金が高い） */
 export type ChatModel = "haiku" | "sonnet" | "opus";
@@ -20,6 +21,8 @@ export type BriefQuestion = {
 	readonly question: string;
 	readonly model: ChatModel;
 	readonly effort: ThinkingEffort;
+	/** 質問したときの画面の言語。回答は質問と同じ言語で返り、質問の言語が分からないときだけこの言語になる */
+	readonly language: Language;
 };
 
 /**

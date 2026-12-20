@@ -6,6 +6,7 @@ import {
 	MAX_QUESTION_LENGTH,
 } from "../../use_cases/ask_brief_question";
 import type { ChatQuestion } from "../hooks/brief_chat_state";
+import { useLanguage } from "../hooks/use_language";
 import { ChatOptionSelects, type ChatOptions } from "./chat_option_selects";
 import styles from "./chat_question_form.module.css";
 
@@ -32,6 +33,7 @@ export const ChatQuestionForm = ({
 	onStop,
 }: ChatQuestionFormProps) => {
 	const { t } = useTranslation();
+	const language = useLanguage();
 	const errorId = useId();
 	const [text, setText] = useState("");
 	// 送ったあとも残し、次の質問に引き継ぐ
@@ -43,7 +45,7 @@ export const ChatQuestionForm = ({
 
 	const submit = () => {
 		if (canSend) {
-			onSubmit({ question, ...options });
+			onSubmit({ question, ...options, language });
 			setText("");
 		}
 	};

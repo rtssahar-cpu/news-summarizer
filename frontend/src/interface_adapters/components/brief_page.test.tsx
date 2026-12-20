@@ -34,6 +34,13 @@ const answer: AskBriefQuestion = async function* ({ question }) {
 	yield `${question}への回答`;
 };
 
+const ask = (question: string, sendButtonName: string) => {
+	fireEvent.change(screen.getByRole("textbox"), {
+		target: { value: question },
+	});
+	fireEvent.click(screen.getByRole("button", { name: sendButtonName }));
+};
+
 /** URL を決めてから描画する。読み込みはどの日付でも同じ記事（省略時は0件）のブリーフを返す */
 const renderPage = (
 	url: string,
@@ -43,16 +50,17 @@ const renderPage = (
 	const loadDailyBrief = vi.fn<LoadDailyBrief>((date) =>
 		Promise.resolve(buildDailyBrief(date, articles)),
 	);
+	const askBriefQuestion = vi.fn<AskBriefQuestion>(answer);
 	render(
 		<I18nextProvider i18n={createI18n()}>
 			<BriefPage
 				loadDailyBrief={loadDailyBrief}
-				askBriefQuestion={answer}
+				askBriefQuestion={askBriefQuestion}
 				today={TODAY}
 			/>
 		</I18nextProvider>,
 	);
-	return { loadDailyBrief };
+	return { loadDailyBrief, askBriefQuestion };
 };
 
 /** jsdom にはない matchMedia を差し替え、PCの幅（最初）とスマホの幅をテストから切り替える */
@@ -150,6 +158,21 @@ describe("BriefPage", () => {
 		expect(screen.queryByText(ARTICLE.title)).toBeNull();
 		expect(screen.getByText("予定は？への回答")).toBeDefined();
 		expect(loadDailyBrief).toHaveBeenCalledTimes(1);
+	});
+
+	test("AIへの質問では、質問したときの画面の言語を送る", async () => {
+		const { askBriefQuestion } = renderPage("/", [ARTICLE]);
+		await screen.findByRole("textbox");
+		ask("F-35?", "送信");
+		expect(await screen.findByText("F-35?への回答")).toBeDefined();
+		fireEvent.click(screen.getByRole("button", { name: "English" }));
+		await screen.findByRole("button", { name: "Send" });
+		ask("F-15?", "Send");
+		expect(await screen.findByText("F-15?への回答")).toBeDefined();
+
+		expect(
+			askBriefQuestion.mock.calls.map(([{ language }]) => language),
+		).toEqual(["ja", "en"]);
 	});
 
 	test("不正な日付の画面でも、言語を切り替えられる", async () => {
