@@ -13,6 +13,7 @@ from app.use_cases.brief_chat_responder import (
     ChatRole,
     DailyBrief,
     ThinkingEffort,
+    UserLanguage,
 )
 from app.use_cases.errors import ArticleStorageError, BriefNotFoundError
 from app.use_cases.list_summarized_articles import SummarizedArticleLister
@@ -23,7 +24,7 @@ HISTORY = (
     ChatMessage(ChatRole.ASSISTANT, "契約が1件あります。"),
 )
 QUESTION = "三菱重工の契約は？"
-SETTINGS = AnswerSettings(ChatModel.OPUS, ThinkingEffort.HIGH)
+SETTINGS = AnswerSettings(ChatModel.OPUS, ThinkingEffort.HIGH, UserLanguage.JAPANESE)
 ARTICLE = SummarizedArticle(
     article_id=1,
     source="mhi",

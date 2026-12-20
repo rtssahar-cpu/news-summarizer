@@ -28,12 +28,25 @@ class ThinkingEffort(StrEnum):
     HIGH = "high"
 
 
+class UserLanguage(StrEnum):
+    """利用者が画面で選んでいる言語。値は言語コード。"""
+
+    JAPANESE = "ja"
+    ENGLISH = "en"
+    HEBREW = "he"
+
+
 @dataclass(frozen=True)
 class AnswerSettings:
-    """利用者が質問ごとに選ぶ、回答のしかたの設定。"""
+    """利用者が画面で選んだ、回答のしかたの設定。
+
+    回答は質問と同じ言語にし、`language` は質問の言語が分からないときの回答と、
+    記事のタイトルの表記（画面の見出しと揃える）に使う。
+    """
 
     model: ChatModel
     effort: ThinkingEffort
+    language: UserLanguage
 
 
 @dataclass(frozen=True)
