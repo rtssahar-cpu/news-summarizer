@@ -22,6 +22,7 @@ from app.use_cases.brief_chat_responder import (
     ChatModel,
     ChatRole,
     ThinkingEffort,
+    UserLanguage,
 )
 from app.use_cases.errors import (
     ApplicationError,
@@ -76,19 +77,28 @@ def test_answer_is_streamed_as_sse_with_default_settings(
         ("done", {}),
     ]
     answerer.answer.assert_called_once_with(
-        DAY, (), "契約は？", AnswerSettings(ChatModel.SONNET, ThinkingEffort.LOW)
+        DAY,
+        (),
+        "契約は？",
+        AnswerSettings(ChatModel.SONNET, ThinkingEffort.LOW, UserLanguage.JAPANESE),
     )
 
 
 def test_history_and_selected_settings_are_passed(client: TestClient, answerer: MagicMock) -> None:
-    body = {"question": "金額は？", "history": PAIR, "model": "opus", "effort": "high"}
+    body = {
+        "question": "金額は？",
+        "history": PAIR,
+        "model": "opus",
+        "effort": "high",
+        "language": "he",
+    }
 
     assert client.post(URL, json=body).status_code == 200
     answerer.answer.assert_called_once_with(
         DAY,
         (ChatMessage(ChatRole.USER, "要点は？"), ChatMessage(ChatRole.ASSISTANT, "契約です。")),
         "金額は？",
-        AnswerSettings(ChatModel.OPUS, ThinkingEffort.HIGH),
+        AnswerSettings(ChatModel.OPUS, ThinkingEffort.HIGH, UserLanguage.HEBREW),
     )
 
 
@@ -112,6 +122,7 @@ def test_input_at_the_limits_is_accepted(client: TestClient) -> None:
         {"question": "質問", "history": PAIR[::-1]},
         {"question": "質問", "model": "unknown"},
         {"question": "質問", "effort": "max"},
+        {"question": "質問", "language": "fr"},
     ],
 )
 def test_invalid_request_is_rejected_without_calling_ai(

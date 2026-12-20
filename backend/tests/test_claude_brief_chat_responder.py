@@ -18,10 +18,11 @@ from app.use_cases.brief_chat_responder import (
     ChatRole,
     DailyBrief,
     ThinkingEffort,
+    UserLanguage,
 )
 from app.use_cases.errors import BriefChatRequestError, BriefChatUnavailableError
 
-SETTINGS = AnswerSettings(ChatModel.SONNET, ThinkingEffort.LOW)
+SETTINGS = AnswerSettings(ChatModel.SONNET, ThinkingEffort.LOW, UserLanguage.JAPANESE)
 USAGE = {
     "input_tokens": 70,
     "cache_creation_input_tokens": 0,
@@ -99,9 +100,21 @@ def sse_response(content: bytes) -> httpx2.Response:
 @pytest.mark.parametrize(
     ("settings", "model_id", "effort"),
     [
-        (AnswerSettings(ChatModel.HAIKU, ThinkingEffort.LOW), "claude-haiku-5-5", "low"),
-        (AnswerSettings(ChatModel.SONNET, ThinkingEffort.MEDIUM), "claude-sonnet-5-5", "medium"),
-        (AnswerSettings(ChatModel.OPUS, ThinkingEffort.HIGH), "claude-opus-5-5", "high"),
+        (
+            AnswerSettings(ChatModel.HAIKU, ThinkingEffort.LOW, UserLanguage.JAPANESE),
+            "claude-haiku-5-5",
+            "low",
+        ),
+        (
+            AnswerSettings(ChatModel.SONNET, ThinkingEffort.MEDIUM, UserLanguage.JAPANESE),
+            "claude-sonnet-5-5",
+            "medium",
+        ),
+        (
+            AnswerSettings(ChatModel.OPUS, ThinkingEffort.HIGH, UserLanguage.JAPANESE),
+            "claude-opus-5-5",
+            "high",
+        ),
     ],
 )
 def test_stream_answer_yields_text_using_selected_settings(

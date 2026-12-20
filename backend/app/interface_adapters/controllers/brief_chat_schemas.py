@@ -8,6 +8,7 @@ from app.use_cases.brief_chat_responder import (
     ChatModel,
     ChatRole,
     ThinkingEffort,
+    UserLanguage,
 )
 
 # 1回の質問にかかる料金を抑えるための上限
@@ -41,6 +42,7 @@ class BriefChatRequest(BaseModel):
     history: Annotated[tuple[ChatMessageRequest, ...], Field(max_length=MAX_HISTORY_MESSAGES)] = ()
     model: ChatModel = ChatModel.SONNET
     effort: ThinkingEffort = ThinkingEffort.LOW
+    language: UserLanguage = UserLanguage.JAPANESE
 
     @model_validator(mode="after")
     def check_history_consists_of_question_and_answer_pairs(self) -> Self:
@@ -54,4 +56,4 @@ class BriefChatRequest(BaseModel):
         return tuple(ChatMessage(message.role, message.text) for message in self.history)
 
     def to_settings(self) -> AnswerSettings:
-        return AnswerSettings(self.model, self.effort)
+        return AnswerSettings(self.model, self.effort, self.language)
