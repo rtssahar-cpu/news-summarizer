@@ -9,6 +9,13 @@ describe("createI18n", () => {
 		expect(i18n.t("brief.previousDay")).toBe("前日");
 	});
 
+	test("最初の言語を指定すると、作った直後からその言語の文言を返す", () => {
+		const i18n = createI18n("en");
+
+		expect(i18n.language).toBe("en");
+		expect(i18n.t("brief.previousDay")).toBe("Previous day");
+	});
+
 	test("文言に値を埋め込む", () => {
 		const i18n = createI18n();
 

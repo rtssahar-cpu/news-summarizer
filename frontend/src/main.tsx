@@ -7,6 +7,7 @@ import { UnexpectedErrorGuard } from "./interface_adapters/components/unexpected
 import { createFetchBriefChatResponder } from "./interface_adapters/gateways/fetch_brief_chat_responder";
 import { createFetchSummarizedArticleReader } from "./interface_adapters/gateways/fetch_summarized_article_reader";
 import { createI18n } from "./interface_adapters/i18n/create_i18n";
+import { readPreferredLanguage } from "./interface_adapters/i18n/language_preference";
 import { createAskBriefQuestion } from "./use_cases/ask_brief_question";
 import { createLoadDailyBrief } from "./use_cases/daily_brief";
 
@@ -19,7 +20,7 @@ if (!rootElement) {
 }
 
 // 組み立て（DI）はここで1回だけ行い、同じインスタンスを渡し続ける（作り直すと読み込み直すため）
-const i18n = createI18n();
+const i18n = createI18n(readPreferredLanguage());
 const loadDailyBrief = createLoadDailyBrief(
 	// `fetch` をそのまま渡すと this が外れるため、関数で包む
 	createFetchSummarizedArticleReader((url) => fetch(url), API_BASE_URL),
