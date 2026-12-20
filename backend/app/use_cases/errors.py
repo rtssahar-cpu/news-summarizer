@@ -65,6 +65,29 @@ class ArticleAnalysisRequestError(InternalError):
         self.reason = reason
 
 
+class ArticleTranslationUnavailableError(ExternalServiceError):
+    """個別記事をAIで翻訳できないことを表す（APIの一時的な障害、応答の拒否等）。
+
+    その記事だけの問題であり、呼び出し元は記事をスキップして処理を継続する。
+    """
+
+    def __init__(self, article_id: int, reason: str) -> None:
+        super().__init__(f"記事（id={article_id}）を翻訳できません: {reason}")
+        self.article_id = article_id
+        self.reason = reason
+
+
+class ArticleTranslationRequestError(InternalError):
+    """翻訳サービスがリクエスト自体を受け付けないことを表す（認証エラー、不正なリクエスト等）。
+
+    どの記事でも同じく失敗するため、記事をスキップせず、設定やコードを修正する。
+    """
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"翻訳サービスがリクエストを受け付けません: {reason}")
+        self.reason = reason
+
+
 class BriefNotFoundError(ApplicationError):
     """指定した日に要約した記事がなく、ブリーフが存在しないことを表す。
 
