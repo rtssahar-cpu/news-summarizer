@@ -1,6 +1,8 @@
-from datetime import datetime
+from datetime import date, datetime
+from typing import Any
 
-from sqlalchemy import ARRAY, Boolean, DateTime, ForeignKey, String, Text
+from sqlalchemy import ARRAY, Boolean, Date, DateTime, ForeignKey, String, Text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.interface_adapters.gateways.base import Base
@@ -46,3 +48,16 @@ class ArticleTranslationModel(Base):
     # 訳したタイトルは原文より長くなるため、articles.title のような文字数の上限を設けない
     title: Mapped[str] = mapped_column(Text)
     summary_text: Mapped[str] = mapped_column(Text)
+
+
+class DailyOverviewModel(Base):
+    """今日の要点。1日（JST）につき1行で、要点がない日には行がない。
+
+    常に1日分をまとめて読み書きするため、3言語の文と項目はJSONのまま1行に持つ。
+    """
+
+    __tablename__ = "daily_overviews"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    conclusion: Mapped[dict[str, str]] = mapped_column(JSONB)
+    items: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)

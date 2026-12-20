@@ -1,6 +1,7 @@
 from app.interface_adapters.gateways.models import (
     ArticleModel,
     ArticleTranslationModel,
+    DailyOverviewModel,
     SummaryModel,
 )
 
@@ -37,3 +38,12 @@ def test_article_translation_model_has_one_row_per_article_and_language() -> Non
     assert ArticleTranslationModel.__tablename__ == "article_translations"
     assert [column.name for column in table.primary_key] == ["article_id", "language"]
     assert foreign_key.column.table.name == "articles"
+
+
+def test_daily_overview_model_has_one_row_per_day() -> None:
+    table = DailyOverviewModel.__table__
+
+    assert DailyOverviewModel.__tablename__ == "daily_overviews"
+    assert [column.name for column in table.primary_key] == ["day"]
+    assert table.columns["conclusion"].nullable is False
+    assert table.columns["items"].nullable is False
