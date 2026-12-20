@@ -9,6 +9,7 @@ from anthropic import Anthropic
 from app.frameworks.database import SessionLocal
 from app.frameworks.logging_config import LOG_FORMAT
 from app.interface_adapters.gateways.claude_article_analyzer import ClaudeArticleAnalyzer
+from app.interface_adapters.gateways.claude_article_translator import ClaudeArticleTranslator
 from app.interface_adapters.gateways.hitachi_fetcher import HitachiNewsFetcher
 from app.interface_adapters.gateways.hitachi_news_parser import SOURCE_NAME as HITACHI
 from app.interface_adapters.gateways.ihi_fetcher import IhiNewsFetcher
@@ -26,12 +27,16 @@ from app.interface_adapters.gateways.nec_news_parser import SOURCE_NAME as NEC
 from app.interface_adapters.gateways.sqlalchemy_article_repository import (
     SqlAlchemyArticleRepository,
 )
+from app.interface_adapters.gateways.sqlalchemy_article_translation_repository import (
+    SqlAlchemyArticleTranslationRepository,
+)
 from app.interface_adapters.gateways.subaru_fetcher import SubaruNewsReleaseFetcher
 from app.interface_adapters.gateways.subaru_news_parser import SOURCE_NAME as SUBARU
 from app.use_cases.article_fetcher import ArticleFetcher
 from app.use_cases.errors import InternalError
 from app.use_cases.process_article import ArticleProcessor
 from app.use_cases.process_daily_articles import DailyArticleProcessor, SourceResult
+from app.use_cases.translate_articles import UntranslatedArticlesTranslator
 
 EXIT_SUCCESS = 0
 EXIT_FAILURE = 1
@@ -66,14 +71,19 @@ def decide_exit_code(results: Iterable[SourceResult]) -> int:
     return EXIT_FAILURE if has_internal_error else EXIT_SUCCESS
 
 
-def run_daily_job(processor: DailyArticleProcessor) -> int:
-    """日次処理を実行し、終了コードを返す。
+def run_daily_job(
+    processor: DailyArticleProcessor, translator: UntranslatedArticlesTranslator
+) -> int:
+    """日次処理（記事の取得・要約と、その後の翻訳）を実行し、終了コードを返す。
 
-    処理全体を中断する例外（分析リクエストの失敗・DBの読み書きの失敗・想定外の例外）は、
+    一部のソースの処理に失敗しても翻訳は行う。記事単位の翻訳の失敗は翌日に自然に回復するため、
+    終了コードに影響しない。
+    処理全体を中断する例外（分析・翻訳リクエストの失敗・DBの読み書きの失敗・想定外の例外）は、
     すべてコードや設定の修正が必要なものとしてERRORログに出し、失敗の終了コードを返す。
     """
     try:
         results = processor.run()
+        translator.run()
     except Exception:
         logger.exception("日次処理を中断しました")
         return EXIT_FAILURE
@@ -103,7 +113,11 @@ def main() -> int:
                 ClaudeArticleAnalyzer(anthropic_client), SqlAlchemyArticleRepository(session)
             ),
         )
-        return run_daily_job(processor)
+        translator = UntranslatedArticlesTranslator(
+            ClaudeArticleTranslator(anthropic_client),
+            SqlAlchemyArticleTranslationRepository(session),
+        )
+        return run_daily_job(processor, translator)
 
 
 if __name__ == "__main__":
