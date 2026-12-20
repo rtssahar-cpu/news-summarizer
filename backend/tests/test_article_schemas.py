@@ -11,7 +11,9 @@ from app.interface_adapters.controllers.article_schemas import (
 )
 from app.use_cases.article_summary_reader import SummarizedArticle
 from app.use_cases.list_summarized_articles import JST
+from app.use_cases.read_summarized_day import SummarizedDay
 
+DAY = date(2026, 11, 18)
 SUMMARIZED_ARTICLE = SummarizedArticle(
     article_id=1,
     source="mod",
@@ -29,7 +31,6 @@ SUMMARIZED_ARTICLE = SummarizedArticle(
     ),
 )
 
-
 OVERVIEW = DailyOverview(
     conclusion=LocalizedText("結論。", "Conclusion.", "מסקנה."),
     items=(
@@ -43,13 +44,22 @@ OVERVIEW = DailyOverview(
 
 
 def test_list_response_serializes_to_snake_case_json_with_date() -> None:
-    response = SummarizedArticleListResponse(
-        date=date(2026, 11, 18),
-        articles=[SummarizedArticleResponse.from_summarized_article(SUMMARIZED_ARTICLE)],
+    response = SummarizedArticleListResponse.from_summarized_day(
+        SummarizedDay(DAY, (SUMMARIZED_ARTICLE,), OVERVIEW)
     )
 
     assert response.model_dump(mode="json") == {
         "date": "2026-11-18",
+        "overview": {
+            "conclusion": {"ja": "結論。", "en": "Conclusion.", "he": "מסקנה."},
+            "items": [
+                {
+                    "article_ids": [1, 2],
+                    "headline": {"ja": "見出し", "en": "Headline", "he": "כותרת"},
+                    "detail": {"ja": "詳細。", "en": "Detail.", "he": "פירוט."},
+                }
+            ],
+        },
         "articles": [
             {
                 "article_id": 1,
@@ -78,6 +88,16 @@ def test_untranslated_article_is_serialized_with_empty_translations() -> None:
 
     body = response.model_dump(mode="json")
     assert (body["title"], body["translations"]) == ("お知らせ", {})
+
+
+def test_day_without_overview_is_serialized_with_null() -> None:
+    response = SummarizedArticleListResponse.from_summarized_day(
+        SummarizedDay(DAY, (SUMMARIZED_ARTICLE,), None)
+    )
+
+    body = response.model_dump(mode="json")
+    assert body["overview"] is None
+    assert len(body["articles"]) == 1
 
 
 def test_overview_is_serialized_with_language_codes() -> None:

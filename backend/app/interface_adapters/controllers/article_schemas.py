@@ -6,6 +6,7 @@ from app.entities.article_translation import TranslationLanguage
 from app.entities.category import Category
 from app.entities.daily_overview import DailyOverview, LocalizedText, OverviewItem
 from app.use_cases.article_summary_reader import SummarizedArticle
+from app.use_cases.read_summarized_day import SummarizedDay
 
 
 class ArticleTranslationResponse(BaseModel):
@@ -110,9 +111,27 @@ class DailyOverviewResponse(BaseModel):
 
 
 class SummarizedArticleListResponse(BaseModel):
-    """`GET /articles` の応答。どの日（JST）の一覧かを `date` で返す。"""
+    """`GET /articles` の応答。どの日（JST）の一覧かを `date` で返す。
+
+    要点がない日（導入前の日付・作れなかった日）は `overview` が `null` になる。
+    """
 
     model_config = ConfigDict(frozen=True)
 
     date: date
+    overview: DailyOverviewResponse | None
     articles: list[SummarizedArticleResponse]
+
+    @classmethod
+    def from_summarized_day(cls, content: SummarizedDay) -> "SummarizedArticleListResponse":
+        overview = content.overview
+        return cls(
+            date=content.day,
+            overview=None
+            if overview is None
+            else DailyOverviewResponse.from_daily_overview(overview),
+            articles=[
+                SummarizedArticleResponse.from_summarized_article(article)
+                for article in content.articles
+            ],
+        )

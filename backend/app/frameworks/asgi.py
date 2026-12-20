@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from app.frameworks.database import SessionLocal
 from app.frameworks.logging_config import LOG_FORMAT
 from app.interface_adapters.controllers.articles_controller import (
-    ListerProvider,
+    DayReaderProvider,
     build_articles_router,
 )
 from app.interface_adapters.controllers.brief_chat_controller import (
@@ -22,8 +22,12 @@ from app.interface_adapters.gateways.claude_brief_chat_responder import ClaudeBr
 from app.interface_adapters.gateways.sqlalchemy_article_summary_reader import (
     SqlAlchemyArticleSummaryReader,
 )
+from app.interface_adapters.gateways.sqlalchemy_daily_overview_repository import (
+    SqlAlchemyDailyOverviewRepository,
+)
 from app.use_cases.answer_brief_question import BriefQuestionAnswerer
 from app.use_cases.list_summarized_articles import SummarizedArticleLister
+from app.use_cases.read_summarized_day import SummarizedDayReader
 
 
 @asynccontextmanager
@@ -34,10 +38,11 @@ async def configure_logging_on_startup(_app: FastAPI) -> AsyncGenerator[None, No
     yield
 
 
-def provide_summarized_article_lister() -> Generator[SummarizedArticleLister, None, None]:
+def provide_summarized_day_reader() -> Generator[SummarizedDayReader, None, None]:
     """リクエストごとにSessionを開いてユースケースを組み立て、応答の後にSessionを閉じる。"""
     with SessionLocal() as session:
-        yield SummarizedArticleLister(SqlAlchemyArticleSummaryReader(session))
+        lister = SummarizedArticleLister(SqlAlchemyArticleSummaryReader(session))
+        yield SummarizedDayReader(lister, SqlAlchemyDailyOverviewRepository(session))
 
 
 def build_answerer_provider(anthropic_api_key: str | None) -> AnswererProvider | None:
@@ -57,7 +62,7 @@ def build_answerer_provider(anthropic_api_key: str | None) -> AnswererProvider |
 
 def create_app(
     app_version: str,
-    provide_lister: ListerProvider,
+    provide_day_reader: DayReaderProvider,
     provide_answerer: AnswererProvider | None = None,
 ) -> FastAPI:
     """アプリを組み立てる。DBやAIに依存する部分（`provide_*`）はテストで差し替えられるよう注入する。
@@ -67,7 +72,7 @@ def create_app(
     app = FastAPI(lifespan=configure_logging_on_startup)
     register_error_handlers(app)
     app.include_router(build_health_router(app_version))
-    app.include_router(build_articles_router(provide_lister))
+    app.include_router(build_articles_router(provide_day_reader))
     if provide_answerer is not None:
         app.include_router(build_brief_chat_router(provide_answerer))
     return app
@@ -76,7 +81,7 @@ def create_app(
 # APP_VERSION はビルド時にコミット SHA が埋め込まれる（Dockerfile の production ステージ）
 app = create_app(
     app_version=os.environ.get("APP_VERSION", "unknown"),
-    provide_lister=provide_summarized_article_lister,
+    provide_day_reader=provide_summarized_day_reader,
     # 認証ができるまで本番のAPIサーバーにはキーを渡さず、対話のAPIを無効のままにする
     provide_answerer=build_answerer_provider(os.environ.get("ANTHROPIC_API_KEY")),
 )
