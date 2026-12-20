@@ -370,8 +370,19 @@ DBへの保存・読み出し（`SqlAlchemyArticleRepository` / `SqlAlchemyArtic
      - `article_ids` はJSONの中にあり、DBの外部キーでは守られない。記事を削除する処理を足すときは見直す
      - 言語を増やすときは、保存済みの行にその言語の文がないため、`LocalizedText` の読み出しも見直す
      - ✅ 本番のDB（Neon）へのマイグレーション（2026-12-20、ユーザーの確認後に実行。リビジョンは `ccabe480c30c`）
-   - ⬜ 9-3. 要点を作る処理（ポート・Claudeによる実装・エラーの変換）。渡した記事にないidは、保存する前に除く。
-     プロンプトとスキーマは9-1のものを使い、設定も試行と同じ（Sonnet 5.5・`effort: medium`・`max_tokens` 16000）にする
+   - ✅ 9-3. 要点を作る処理（2026-12-20）
+     - ポートは `DailyOverviewGenerator`（`generate(brief: DailyBrief)` が `DailyOverview` を返す。そのまま `save` に渡せる）、
+       実装は `ClaudeDailyOverviewGenerator`。プロンプトとスキーマは9-1のもの、設定も試行と同じ（Sonnet 5.5・`effort: medium`・
+       `max_tokens` 16000）
+     - 渡した記事にないidと、重複したidは除く。**idが1つも残らない項目は、その項目だけ外し、残りの項目と結論は使う**
+       （2026-12-20にユーザーと合意。1項目の誤りで、その日の要点が表示されなくなるのを避けるため）。結論の文が、外した項目に
+       触れている可能性は残る。除いたときは `要点から、渡した記事にないidを除きました` のWARNを出す
+     - 例外は翻訳と同じ分け方で、やり直せば作れる見込みのあるものは `DailyOverviewUnavailableError`、設定やコードの修正が必要な
+       ものは `DailyOverviewRequestError`。3言語のどれかが欠けるか空の文が1つでもあれば、その日の要点全体を失敗とする
+     - 記事が0件の日は考慮していない（そのままAPIを呼ぶ）。9-4で、呼び出す側が扱うこと
+     - 実際のAPIでの確認（ローカルのDBの2日分、各1回）: 選ばれた記事は、2日とも9-1の結果と同じだった。2026-12-19は約28秒、
+       2026-10-28は約11秒
+     - 「承認は2026年12月17日」のように、プロンプトで書かないよう指示した承認日が、詳細に書かれることがあった
    - ⬜ 9-4. 日次処理への組み込み（翻訳の後）。要点を作れなくても、記事の要約・翻訳は残し、一覧は今までどおり表示できるようにする
    - ⬜ 9-5. 一覧APIで要点も返す（要点がない日も一覧は返す。フロントエンドのテスト用のJSONも同じ変更をする）
    - この後、フロントエンドの16に進む
@@ -771,11 +782,13 @@ ApplicationError（基底）
  │     ├── ArticleContentUnavailableError  個別記事の本文を取得・抽出できない（PDFの破損等）
  │     ├── ArticleAnalysisUnavailableError 個別記事をAIで分析できない（429・5xx・通信エラー、拒否・出力上限、本文が長すぎる）
  │     ├── ArticleTranslationUnavailableError 個別記事をAIで翻訳できない（429・5xx・通信エラー、拒否・出力上限、空の翻訳等）
+ │     ├── DailyOverviewUnavailableError   ある日の要点をAIで作れない（429・5xx・通信エラー、拒否・出力上限、空の文等）
  │     └── BriefChatUnavailableError       ブリーフについての質問にAIで回答できない（429・5xx・通信エラー、拒否等）
  └── InternalError（自分起因 → ERROR。コードを直す。通知する）
        ├── SourceStructureChangedError     取得元のページ構造が想定と異なる（本文の取得がすべて3xx・4xx・抽出失敗を含む場合も）
        ├── ArticleAnalysisRequestError     分析サービスがリクエスト自体を受け付けない（認証エラー・400）
        ├── ArticleTranslationRequestError  翻訳サービスがリクエスト自体を受け付けない（認証エラー・400）
+       ├── DailyOverviewRequestError       要点を作るサービスがリクエスト自体を受け付けない（認証エラー・400）
        ├── BriefChatRequestError           対話のサービスがリクエスト自体を受け付けない（認証エラー・400）
        └── ArticleStorageError             記事の保存先（DB）の読み書きに失敗した（保存済みかの確認・保存）
 ```
