@@ -10,32 +10,32 @@ from app.frameworks import asgi
 from app.frameworks.asgi import build_answerer_provider, create_app
 from app.use_cases.answer_brief_question import BriefQuestionAnswerer
 from app.use_cases.errors import ArticleStorageError
-from app.use_cases.list_summarized_articles import SummarizedArticleLister
+from app.use_cases.read_summarized_day import SummarizedDay, SummarizedDayReader
 
 
-def make_client(lister: MagicMock) -> TestClient:
-    def provide_lister() -> Iterator[SummarizedArticleLister]:
-        yield lister
+def make_client(day_reader: MagicMock) -> TestClient:
+    def provide_day_reader() -> Iterator[SummarizedDayReader]:
+        yield day_reader
 
-    return TestClient(create_app(app_version="test-sha", provide_lister=provide_lister))
+    return TestClient(create_app(app_version="test-sha", provide_day_reader=provide_day_reader))
 
 
-def test_articles_endpoint_uses_injected_lister() -> None:
-    lister = create_autospec(SummarizedArticleLister, instance=True)
-    lister.list_for.return_value = ()
+def test_articles_endpoint_uses_injected_day_reader() -> None:
+    day_reader = create_autospec(SummarizedDayReader, instance=True)
+    day_reader.read.return_value = SummarizedDay(date(2026, 11, 18), (), None)
 
-    response = make_client(lister).get("/articles", params={"date": "2026-11-18"})
+    response = make_client(day_reader).get("/articles", params={"date": "2026-11-18"})
 
     assert response.status_code == 200
-    assert response.json() == {"date": "2026-11-18", "articles": []}
-    lister.list_for.assert_called_once_with(date(2026, 11, 18))
+    assert response.json() == {"date": "2026-11-18", "overview": None, "articles": []}
+    day_reader.read.assert_called_once_with(date(2026, 11, 18))
 
 
 def test_storage_error_is_converted_to_500_by_registered_handler() -> None:
-    lister = create_autospec(SummarizedArticleLister, instance=True)
-    lister.list_for.side_effect = ArticleStorageError("DBに接続できません")
+    day_reader = create_autospec(SummarizedDayReader, instance=True)
+    day_reader.read.side_effect = ArticleStorageError("DBに接続できません")
 
-    response = make_client(lister).get("/articles", params={"date": "2026-11-18"})
+    response = make_client(day_reader).get("/articles", params={"date": "2026-11-18"})
 
     assert response.status_code == 500
     assert response.json() == {"detail": "サーバー内部でエラーが発生しました"}
@@ -44,12 +44,12 @@ def test_storage_error_is_converted_to_500_by_registered_handler() -> None:
 def test_provider_closes_session_after_response() -> None:
     session = MagicMock()
     with patch.object(asgi, "SessionLocal", return_value=session):
-        provider = asgi.provide_summarized_article_lister()
-        lister = next(provider)
+        provider = asgi.provide_summarized_day_reader()
+        day_reader = next(provider)
         session.__exit__.assert_not_called()
         provider.close()
 
-    assert isinstance(lister, SummarizedArticleLister)
+    assert isinstance(day_reader, SummarizedDayReader)
     session.__exit__.assert_called_once()
 
 
@@ -60,7 +60,7 @@ def test_chat_endpoint_uses_injected_answerer() -> None:
     def provide_answerer() -> Iterator[BriefQuestionAnswerer]:
         yield answerer
 
-    app = create_app("test-sha", asgi.provide_summarized_article_lister, provide_answerer)
+    app = create_app("test-sha", asgi.provide_summarized_day_reader, provide_answerer)
     response = TestClient(app).post("/briefs/2026-12-18/chat", json={"question": "要点は？"})
 
     assert response.status_code == 200
@@ -68,7 +68,7 @@ def test_chat_endpoint_uses_injected_answerer() -> None:
 
 
 def test_chat_endpoint_does_not_exist_without_answerer() -> None:
-    client = make_client(create_autospec(SummarizedArticleLister, instance=True))
+    client = make_client(create_autospec(SummarizedDayReader, instance=True))
 
     response = client.post("/briefs/2026-12-18/chat", json={"question": "要点は？"})
 
@@ -99,7 +99,7 @@ def test_app_info_logs_are_enabled_on_startup() -> None:
     original_level = app_logger.level
 
     try:
-        with make_client(create_autospec(SummarizedArticleLister, instance=True)):
+        with make_client(create_autospec(SummarizedDayReader, instance=True)):
             assert app_logger.level == logging.INFO
     finally:
         # ほかのテストのログに影響させないため

@@ -1,5 +1,15 @@
 {
 	"date": "2026-11-18",
+	"overview": {
+		"conclusion": { "ja": "結論。", "en": "Conclusion.", "he": "מסקנה." },
+		"items": [
+			{
+				"article_ids": [1, 2],
+				"headline": { "ja": "見出し", "en": "Headline", "he": "כותרת" },
+				"detail": { "ja": "詳細。", "en": "Detail.", "he": "פירוט." }
+			}
+		]
+	},
 	"articles": [
 		{
 			"article_id": 1,
