@@ -165,8 +165,8 @@ AIがコードを書き、人間がレビューする前提で、脆弱性とス
 1. ✅ Viteのproxy（`/api` → `backend:8000`。転送先は環境変数 `API_PROXY_TARGET` で本番のAPIに切り替えられるようにする）、
    テンプレートの削除（画面は空の `<main />` のみ。`docker compose` で `/api/health`・`/api/articles` の転送を確認済み）。動作確認の手順はルートの `README.md` に書いてある（変えたら `README.md` も直す）
 2. ✅ Vitestの導入、entities（記事の型・分類のキー・日付の移動（前日・翌日）・日付の比較（今日より先へ進めないため））
-3. ✅ use_cases: 記事を読み出すポート（`SummarizedArticleReader`）と、その日のブリーフを作る処理（`createLoadDailyBrief`。分類あり・なしに分ける）
-4. ✅ interface_adapters: `fetch` でAPIを呼ぶ実装（応答の形の確認・エラーへの変換）。`createFetchSummarizedArticleReader`
+3. ✅ use_cases: 記事を読み出すポート（`SummarizedDayReader`。16で改名）と、その日のブリーフを作る処理（`createLoadDailyBrief`。分類あり・なしに分ける）
+4. ✅ interface_adapters: `fetch` でAPIを呼ぶ実装（応答の形の確認・エラーへの変換）。`createFetchSummarizedDayReader`（16で改名）
    （`src/interface_adapters/gateways/`）。502・503・504と通信の失敗は `ArticleApiUnavailableError`、500・4xxは
    `UnexpectedArticleApiStatusError`、応答の形の不正・頼んだ日と違う日の応答は `InvalidArticleApiResponseError`（2026-12-07にユーザーと合意）
 5. ✅ interface_adapters: `useDailyBrief` フック（`src/interface_adapters/hooks/`。2026-12-13にユーザーと合意）
@@ -300,12 +300,21 @@ AIがコードを書き、人間がレビューする前提で、脆弱性とス
 
 段階4: 今日の要点（バックエンドの `docs/BACKEND_PLAN.md` のステップ9が済んでから。2026-12-20にユーザーと合意）
 
-16. ⬜ 今日の要点（その日の記事全体の要約）を、一覧の一番上に表示する
+16. ✅ 今日の要点（その日の記事全体の要約）を、一覧の一番上に表示する
    - 結論の1文を先に出し、その下に項目（見出し・詳細）を並べる。画面の言語の文で表示する
    - 項目ごとに、元にした記事へのリンクを付ける（複数あれば並べる）。文字は記事のタイトルで、画面の言語の訳にする（`selectArticleText`）
    - リンク先は元記事のサイトではなく、同じ画面の記事の要約（`ArticleCard`）。押すとその記事までスクロールする
    - 記事が「その他（n件）」の中にあるときは、折りたたみを開いてから移動する（分類なしの記事も要点に入るため）
    - 要点がない日（導入前の日付・作れなかった日）は、要点の欄を出さず、記事の一覧だけを表示する
    - 要点は一覧APIの応答の `overview` で届く（形は `docs/BACKEND_PLAN.md` の「レスポンスの形」参照）。要点がない日は `null`、
-     項目が0件の日は `items` が空で `conclusion` だけがある。fixture（`article_list_response.json`）には追加済みで、
-     `article_api_response.ts` はまだ読み取っていない
+     項目が0件の日は `items` が空で `conclusion` だけがある。`overview` の項目ごとない・足りない言語がある場合は、応答の形の不正にする
+   - 記事と要点をまとめて読み出すため、ポートを `SummarizedDayReader` に改名した（バックエンドと同じ名前）。
+     `buildDailyBrief` が項目のidを元の記事に置き換え、その日の記事にないidはリンクを出さない
+   - 表示は `BriefOverview`（`BriefContent` が一覧の上に置く）。見出しは、過去の日付でも表示するため「今日の要点」ではなく「要点」にした
+   - リンクは URL の `#article-<id>` で移動し、履歴に積む。折りたたみは、押したときに `revealArticle`（`article_anchor.ts`）で開く
+   - PCは列ごとにスクロールするため、ブラウザの「戻る」では位置が戻らない。`useReturnToLink` で、最後に押したリンクが見える位置に戻す。
+     記事から手で要点に戻って別のリンクを押した後の「戻る」は、PCでは1回目は動かず、2回目で要点に戻る
+   - `#article-<id>` の付いた URL を直接開いても（再読み込みを含む）、その記事へは移動しない（記事が後から読み込まれるため）
+   - 2026-12-20に、ローカルのバックエンドの実データ（2026-12-19の要点6項目、2026-10-28の要点なし）とつないだ Chromium で、PC（1200px・日本語）と
+     スマホ（390px・日本語とヘブライ語）の表示、リンクでの移動、折りたたみが開くこと、「戻る」、日付の移動で `#` が消えることを確認済み。
+     jsdom ではスクロールを確認できないため、レイアウトを変えたらブラウザで確認する
