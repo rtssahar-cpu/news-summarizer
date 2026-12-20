@@ -1,5 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { hasMatchedCategory, type SummarizedArticle } from "./article";
+import {
+	hasMatchedCategory,
+	type SummarizedArticle,
+	selectArticleText,
+} from "./article";
 
 const buildArticle = (
 	overrides: Partial<SummarizedArticle> = {},
@@ -14,6 +18,7 @@ const buildArticle = (
 	mentionsPrice: false,
 	mentionsIsrael: false,
 	summarizedAt: new Date("2026-11-30T01:00:00Z"),
+	translations: {},
 	...overrides,
 });
 
@@ -37,5 +42,32 @@ describe("hasMatchedCategory", () => {
 
 	test("分類がなければ false", () => {
 		expect(hasMatchedCategory(buildArticle())).toBe(false);
+	});
+});
+
+describe("selectArticleText", () => {
+	const original = {
+		language: "ja",
+		title: "記事のタイトル",
+		summaryText: "記事の要約",
+	};
+	const english = { title: "Title", summaryText: "Summary" };
+
+	test("訳がある言語では、訳を返す", () => {
+		const article = buildArticle({ translations: { en: english } });
+		expect(selectArticleText(article, "en")).toEqual({
+			language: "en",
+			...english,
+		});
+	});
+
+	test("日本語では、訳があっても原文を返す", () => {
+		const article = buildArticle({ translations: { en: english } });
+		expect(selectArticleText(article, "ja")).toEqual(original);
+	});
+
+	test("その言語の訳がなければ、他の言語の訳ではなく日本語の原文を返す", () => {
+		const article = buildArticle({ translations: { en: english } });
+		expect(selectArticleText(article, "he")).toEqual(original);
 	});
 });
