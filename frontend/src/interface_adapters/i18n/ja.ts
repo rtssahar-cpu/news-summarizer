@@ -13,6 +13,9 @@ export const ja = {
 		uncategorized: "その他（{{count}}件）",
 		goToToday: "今日のブリーフへ",
 	},
+	language: {
+		label: "表示する言語",
+	},
 	article: {
 		categories: "分類",
 		openOriginal: "元記事を開く",

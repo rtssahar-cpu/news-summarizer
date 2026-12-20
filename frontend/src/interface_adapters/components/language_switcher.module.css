@@ -1,0 +1,25 @@
+/* 行末に寄せる（日本語・英語では右上、dir="rtl" のヘブライ語では左上になる） */
+.switcher {
+	display: flex;
+	justify-content: flex-end;
+	gap: 0.25rem;
+	margin: 0;
+	padding: 0.5rem 0 0;
+	border: none;
+}
+
+.switcher button {
+	padding: 0.25rem 0.5rem;
+	border: 1px solid transparent;
+	border-radius: 0.25rem;
+	background: none;
+	color: inherit;
+	font: inherit;
+	font-size: 0.85rem;
+	cursor: pointer;
+}
+
+.switcher button[aria-pressed="true"] {
+	border-color: currentColor;
+	font-weight: bold;
+}

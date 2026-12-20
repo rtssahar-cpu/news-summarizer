@@ -130,6 +130,33 @@ describe("BriefPage", () => {
 		},
 	);
 
+	test("言語を切り替えると、記事を読み込み直さず、会話を残したまま文言だけを変える", async () => {
+		const { loadDailyBrief } = renderPage("/", [ARTICLE]);
+		fireEvent.change(await screen.findByRole("textbox"), {
+			target: { value: "予定は？" },
+		});
+		fireEvent.click(screen.getByRole("button", { name: "送信" }));
+		expect(await screen.findByText("予定は？への回答")).toBeDefined();
+
+		fireEvent.click(screen.getByRole("button", { name: "English" }));
+
+		expect(
+			await screen.findByRole("button", { name: "Previous day" }),
+		).toBeDefined();
+		expect(screen.getByText("予定は？への回答")).toBeDefined();
+		expect(loadDailyBrief).toHaveBeenCalledTimes(1);
+	});
+
+	test("不正な日付の画面でも、言語を切り替えられる", async () => {
+		renderPage("/?date=2026-02-30");
+
+		fireEvent.click(screen.getByRole("button", { name: "English" }));
+
+		expect(
+			await screen.findByRole("link", { name: "Go to today's brief" }),
+		).toBeDefined();
+	});
+
 	test("不正な日付のときは、今日のブリーフへのリンクで今日へ移動する", async () => {
 		renderPage("/?date=2026-02-30");
 

@@ -11,6 +11,9 @@ export const en: Dictionary = {
 		uncategorized: "Other ({{count}})",
 		goToToday: "Go to today's brief",
 	},
+	language: {
+		label: "Language",
+	},
 	article: {
 		categories: "Categories",
 		openOriginal: "Open original article",
