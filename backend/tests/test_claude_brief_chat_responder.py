@@ -144,6 +144,20 @@ def test_stream_answer_yields_text_using_selected_settings(
     ]
 
 
+def test_stream_answer_tells_user_language_to_ai() -> None:
+    system_prompts: list[str] = []
+
+    def handle(request: httpx2.Request) -> httpx2.Response:
+        system_prompts.append(json.loads(request.content)["system"][0]["text"])
+        return sse_response(answer_body("end_turn"))
+
+    settings = AnswerSettings(ChatModel.SONNET, ThinkingEffort.LOW, UserLanguage.HEBREW)
+
+    assert list(stream_answer(handle, settings)) == ["契約を", "締結しました。"]
+    (prompt,) = system_prompts
+    assert "言語が分からない場合は、\n  ヘブライ語で答えて" in prompt
+
+
 def test_stream_answer_logs_token_usage(caplog: pytest.LogCaptureFixture) -> None:
     with caplog.at_level(logging.INFO):
         list(stream_answer(lambda _: sse_response(answer_body("end_turn"))))

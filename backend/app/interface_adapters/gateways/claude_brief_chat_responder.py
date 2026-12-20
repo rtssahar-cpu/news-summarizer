@@ -65,7 +65,7 @@ class ClaudeBriefChatResponder:
                 system=[
                     {
                         "type": "text",
-                        "text": build_chat_system_prompt(brief),
+                        "text": build_chat_system_prompt(brief, settings.language),
                         "cache_control": {"type": "ephemeral"},
                     }
                 ],
