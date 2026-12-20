@@ -83,7 +83,8 @@ AIと翻訳ツールの質を比べるため、Azure Translatorを使えるよ�
    - キーはTerraformの出力（output）にしない（stateには他のシークレットと同じく平文で入る）
 2. ✅ `terraform apply`（2026-12-19にユーザーが実行。apply後の `plan` は差分0件）
 3. ✅ キーの配置と動作確認（2026-12-19。短い文を1つ、英語とヘブライ語に翻訳できた）
-   - キーはdev-vmの `~/.config/news-summarizer/translator.env`（権限600）に置いた。作成は
-     `infra/scripts/create-translator-env.sh`（値は画面に表示しない）。使う前に `source` で読み込む
-   - 変数は `AZURE_TRANSLATOR_KEY`・`AZURE_TRANSLATOR_REGION`・`AZURE_TRANSLATOR_ENDPOINT`。APIの呼び出しには、キーのほかに
-     リージョンのヘッダー（`Ocp-Apim-Subscription-Region`）も付ける。1回の呼び出しで複数の言語に訳せる（`to=en&to=he`）
+4. 🟡 リソースの削除（翻訳にはSonnet 5.5を使い、Azure Translatorは採らないと決めたため。`docs/BACKEND_PLAN.md` の 8-3 参照）
+   - ✅ `translator.tf`・キーを保存するスクリプト・構成図の記載を削除（2026-12-20。`plan` は削除1件のみ）
+   - `terraform apply` はユーザーが実行する（**これから**）。終わったら、dev-vmの `~/.config/news-summarizer/translator.env` も消す
+   - 削除したリソースは48時間は論理的な削除の状態で残り、その後に自動で完全に削除される。すぐに完全削除（purge）するには
+     サブスクリプションの権限が必要で、dev-vmのマネージドIDでは行えないため、`providers.tf` でpurgeしない設定にした
