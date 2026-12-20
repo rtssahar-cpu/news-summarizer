@@ -9,6 +9,8 @@ from app.use_cases.errors import (
     ArticleContentUnavailableError,
     ArticleSourceUnavailableError,
     ArticleStorageError,
+    ArticleTranslationRequestError,
+    ArticleTranslationUnavailableError,
     BriefChatRequestError,
     BriefChatUnavailableError,
     BriefNotFoundError,
@@ -115,3 +117,20 @@ def test_concrete_errors_belong_to_expected_category(
     error_class: type[ApplicationError], category: type[ApplicationError]
 ) -> None:
     assert issubclass(error_class, category)
+
+
+def test_article_translation_unavailable_error_holds_article_id_and_reason() -> None:
+    error = ArticleTranslationUnavailableError(article_id=7, reason="応答が拒否されました")
+
+    assert isinstance(error, ExternalServiceError)
+    assert error.article_id == 7
+    assert error.reason == "応答が拒否されました"
+    assert str(error) == "記事（id=7）を翻訳できません: 応答が拒否されました"
+
+
+def test_article_translation_request_error_is_internal_error() -> None:
+    error = ArticleTranslationRequestError(reason="HTTP 401")
+
+    assert isinstance(error, InternalError)
+    assert error.reason == "HTTP 401"
+    assert str(error) == "翻訳サービスがリクエストを受け付けません: HTTP 401"
