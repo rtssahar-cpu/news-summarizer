@@ -383,7 +383,18 @@ DBへの保存・読み出し（`SqlAlchemyArticleRepository` / `SqlAlchemyArtic
      - 実際のAPIでの確認（ローカルのDBの2日分、各1回）: 選ばれた記事は、2日とも9-1の結果と同じだった。2026-12-19は約28秒、
        2026-10-28は約11秒
      - 「承認は2026年12月17日」のように、プロンプトで書かないよう指示した承認日が、詳細に書かれることがあった
-   - ⬜ 9-4. 日次処理への組み込み（翻訳の後）。要点を作れなくても、記事の要約・翻訳は残し、一覧は今までどおり表示できるようにする
+   - ✅ 9-4. 日次処理への組み込み（2026-12-20）。要点を作れなくても、記事の要約・翻訳は残り、一覧は今までどおり表示できる
+     - ユースケースは `TodayOverviewCreator`（`create_daily_overview.py`）。`run_daily_job` が翻訳の後に呼ぶ。対象は
+       「今日（JST）要約した記事」で、一覧APIと同じ `SummarizedArticleLister` で読み出す
+     - **要点を作れなかったら（`DailyOverviewUnavailableError`）、その場で1回だけ作り直す**（2026-12-20にユーザーと合意）。
+       要点は当日分しか作らず、翻訳のように翌朝にやり直せないため。2回とも失敗したらWARNを残して終え、終了コードは0のまま。
+       その日の要点は、同じ日のうちに日次処理を手で再実行すれば作れる
+     - 今日要約した記事が0件なら、AIを呼ばず、要点も保存しない（画面では「要点がない日」と同じ扱いになる）
+     - `DailyOverviewRequestError`・`ArticleStorageError` は終了コード1。要約や翻訳の処理全体が中断した場合は、要点でも同じく
+       失敗する見込みのため作らない。一部のソースの取得や、記事単位の翻訳に失敗しただけなら作る
+     - 実際のAPIとローカルのDBでの確認（2026-12-19の35件で1回）: 約25秒で作って保存でき、選ばれた記事は9-1の結果と同じ6項目だった
+     - 本番の日次処理では未確認。マージした翌朝に、`今日の要点を保存しました` のINFOログと、要点の内容（9-1の基準がほかの日でも
+       安定するか）を確認すること
    - ⬜ 9-5. 一覧APIで要点も返す（要点がない日も一覧は返す。フロントエンドのテスト用のJSONも同じ変更をする）
    - この後、フロントエンドの16に進む
 
@@ -653,14 +664,14 @@ RSSでお知らせ一覧を取得→PDFテキスト抽出、という経路で�
   - `main()`: INFO以上のログを時刻・レベル・ロガー名付きで出す設定をし、`ANTHROPIC_API_KEY` を読み込んで（未設定ならERRORを
     出して終了コード1）、`httpx.Client`・`Anthropic`・`SessionLocal()` を `with` でまとめて開いて依存を組み立てる。
     終了時に接続は必ず閉じる。DBの接続先は既存の `database.py`（`DATABASE_URL` または `POSTGRES_*`）を使う
-  - `run_daily_job(processor, translator)`: 要約の後に翻訳（8-6）を行う。処理全体を中断する例外
-    （`ArticleAnalysisRequestError`・`ArticleTranslationRequestError`・`ArticleStorageError`・想定外の例外）は
-    スタックトレース付きでERRORログに出し、終了コード1を返す
+  - `run_daily_job(processor, translator, overview_creator)`: 要約の後に翻訳（8-6）、その後に今日の要点の作成（9-4）を行う。
+    処理全体を中断する例外（`ArticleAnalysisRequestError`・`ArticleTranslationRequestError`・`DailyOverviewRequestError`・
+    `ArticleStorageError`・想定外の例外）はスタックトレース付きでERRORログに出し、終了コード1を返す
   - **終了コード（`decide_exit_code`）:** 2026-10-24にユーザーと合意。コードや設定の修正が必要な失敗があれば1（ACA Jobsで
     失敗として扱われ、通知の対象にする）、それ以外は0
     - 1: いずれかのソースが `InternalError`（`SourceStructureChangedError` 等）で中断した、または処理全体が中断した
     - 0: 一時的な取得失敗（`ArticleSourceUnavailableError`）・分析の失敗（`ArticleAnalysisUnavailableError`）のみ。翌日に
-      自然に回復するため
+      自然に回復するため。翻訳・要点の一時的な失敗も0（8-6・9-4参照）
   - 単体テストでは `SessionLocal` と `run_daily_job` をモックに差し替えて `main()` の組み立てを確認している。実際のサイト・
     Claude API・DBを使った通し実行はローカルで実施済み（下記「通し実行の結果」参照）
 - **通し実行の結果（2026-10-27、ローカル）:** 保存先はローカルの `db` コンテナ（`.env` に `DATABASE_URL` がないため
