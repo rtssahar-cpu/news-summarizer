@@ -35,6 +35,16 @@ describe("ArticleCard", () => {
 		expect(screen.getByText("防衛省")).toBeDefined();
 	});
 
+	test("タイトルと要約は、画面の言語によらず日本語・左から右の文として表示する", () => {
+		renderCard(ARTICLE);
+
+		for (const text of [ARTICLE.title, ARTICLE.summaryText]) {
+			const element = screen.getByText(text);
+			expect(element.lang).toBe("ja");
+			expect(element.dir).toBe("ltr");
+		}
+	});
+
 	test("分類を表示名で並べ、辞書にない分類はキーのまま表示する", () => {
 		renderCard(ARTICLE);
 

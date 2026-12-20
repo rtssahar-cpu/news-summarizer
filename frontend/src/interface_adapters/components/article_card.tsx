@@ -4,6 +4,9 @@ import { translateCategory, translateSource } from "../i18n/display_names";
 import { formatPublishedAt } from "../i18n/format_published_at";
 import styles from "./article_card.module.css";
 
+/** タイトルと要約は、画面の言語によらず日本語で表示する。dir="rtl" の画面でも句読点の位置が崩れないよう、向きも指定する */
+const ARTICLE_TEXT_ATTRIBUTES = { lang: "ja", dir: "ltr" } as const;
+
 type ArticleCardProps = {
 	readonly article: SummarizedArticle;
 };
@@ -14,7 +17,9 @@ export const ArticleCard = ({ article }: ArticleCardProps) => {
 
 	return (
 		<article className={styles.card}>
-			<h2 className={styles.title}>{article.title}</h2>
+			<h2 className={styles.title} {...ARTICLE_TEXT_ATTRIBUTES}>
+				{article.title}
+			</h2>
 			{article.matchedCategories.length > 0 && (
 				<ul className={styles.categories} aria-label={t("article.categories")}>
 					{article.matchedCategories.map((categoryKey) => (
@@ -24,7 +29,9 @@ export const ArticleCard = ({ article }: ArticleCardProps) => {
 					))}
 				</ul>
 			)}
-			<p className={styles.summary}>{article.summaryText}</p>
+			<p className={styles.summary} {...ARTICLE_TEXT_ATTRIBUTES}>
+				{article.summaryText}
+			</p>
 			<footer className={styles.meta}>
 				<span>{translateSource(t, article.source)}</span>
 				<time dateTime={article.publishedAt.toISOString()}>
