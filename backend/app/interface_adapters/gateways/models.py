@@ -17,6 +17,9 @@ class ArticleModel(Base):
     published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
     summary: Mapped["SummaryModel | None"] = relationship(back_populates="article", uselist=False)
+    translations: Mapped[list["ArticleTranslationModel"]] = relationship(
+        order_by="ArticleTranslationModel.language"
+    )
 
 
 class SummaryModel(Base):

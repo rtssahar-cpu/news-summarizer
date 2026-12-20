@@ -4,8 +4,13 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, contains_eager
 
+from app.entities.article_translation import ArticleTranslation, TranslationLanguage
 from app.entities.category import Category
-from app.interface_adapters.gateways.models import ArticleModel, SummaryModel
+from app.interface_adapters.gateways.models import (
+    ArticleModel,
+    ArticleTranslationModel,
+    SummaryModel,
+)
 from app.use_cases.article_summary_reader import SummarizedArticle
 from app.use_cases.errors import ArticleStorageError
 
@@ -22,11 +27,12 @@ class SqlAlchemyArticleSummaryReader:
     def list_summarized_between(
         self, start: datetime, end: datetime
     ) -> tuple[SummarizedArticle, ...]:
-        # 記事と要約を1回のクエリで読み出す（記事ごとに追加のクエリを発行しないため）
+        # 記事と要約を1回、翻訳をまとめてもう1回のクエリで読み出す
+        # （記事ごとに追加のクエリを発行しないため）
         statement = (
             select(SummaryModel)
             .join(SummaryModel.article)
-            .options(contains_eager(SummaryModel.article))
+            .options(contains_eager(SummaryModel.article).selectinload(ArticleModel.translations))
             .where(SummaryModel.created_at >= start, SummaryModel.created_at < end)
             .order_by(ArticleModel.published_at.desc(), ArticleModel.id.desc())
         )
@@ -53,4 +59,13 @@ def to_summarized_article(summary: SummaryModel) -> SummarizedArticle:
         mentions_price=summary.mentions_price,
         mentions_israel=summary.mentions_israel,
         summarized_at=summary.created_at,
+        translations=tuple(to_article_translation(model) for model in article.translations),
+    )
+
+
+def to_article_translation(model: ArticleTranslationModel) -> ArticleTranslation:
+    return ArticleTranslation(
+        language=TranslationLanguage(model.language),
+        title=model.title,
+        summary_text=model.summary_text,
     )
