@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
 import { describe, expect, test } from "vitest";
 import type { SummarizedArticle } from "../../entities/article";
+import type { Language } from "../../entities/language";
 import { createI18n } from "../i18n/create_i18n";
 import { ArticleCard } from "./article_card";
 
@@ -17,12 +18,15 @@ const ARTICLE: SummarizedArticle = {
 	mentionsPrice: false,
 	mentionsIsrael: false,
 	summarizedAt: new Date("2026-12-16T00:00:00Z"),
-	translations: {},
+	translations: {
+		en: { title: "Deployment plan", summaryText: "Overview: Planned." },
+		he: { title: "טילים", summaryText: "סקירה: תוכנית." },
+	},
 };
 
-const renderCard = (article: SummarizedArticle) =>
+const renderCard = (article: SummarizedArticle, language: Language = "ja") =>
 	render(
-		<I18nextProvider i18n={createI18n()}>
+		<I18nextProvider i18n={createI18n(language)}>
 			<ArticleCard article={article} />
 		</I18nextProvider>,
 	);
@@ -36,8 +40,25 @@ describe("ArticleCard", () => {
 		expect(screen.getByText("防衛省")).toBeDefined();
 	});
 
-	test("タイトルと要約は、画面の言語によらず日本語・左から右の文として表示する", () => {
-		renderCard(ARTICLE);
+	test.each([
+		["ja", "ltr", ARTICLE],
+		["en", "ltr", ARTICLE.translations.en],
+		["he", "rtl", ARTICLE.translations.he],
+	] as const)(
+		"画面の言語が %s なら、タイトルと要約をその言語・向き（%s）で表示する",
+		(language, direction, expected) => {
+			renderCard(ARTICLE, language);
+
+			for (const text of [expected?.title, expected?.summaryText]) {
+				const element = screen.getByText(String(text));
+				expect(element.lang).toBe(language);
+				expect(element.dir).toBe(direction);
+			}
+		},
+	);
+
+	test("訳がない記事は、ヘブライ語の画面でも日本語・左から右の文として表示する", () => {
+		renderCard({ ...ARTICLE, translations: {} }, "he");
 
 		for (const text of [ARTICLE.title, ARTICLE.summaryText]) {
 			const element = screen.getByText(text);
