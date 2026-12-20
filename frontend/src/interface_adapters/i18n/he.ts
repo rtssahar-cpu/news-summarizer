@@ -11,6 +11,9 @@ export const he: Dictionary = {
 		uncategorized: "אחר ({{count}})",
 		goToToday: "לתדריך של היום",
 	},
+	language: {
+		label: "שפה",
+	},
 	article: {
 		categories: "קטגוריות",
 		openOriginal: "לכתבה המקורית",

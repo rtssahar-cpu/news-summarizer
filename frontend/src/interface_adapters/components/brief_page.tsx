@@ -13,6 +13,7 @@ import { BriefChatPanel } from "./brief_chat_panel";
 import { BriefContent } from "./brief_content";
 import { BriefHeader } from "./brief_header";
 import styles from "./brief_page.module.css";
+import { LanguageSwitcher } from "./language_switcher";
 import { NarrowBriefLayout } from "./narrow_brief_layout";
 import { WideBriefLayout } from "./wide_brief_layout";
 
@@ -56,6 +57,7 @@ const DailyBriefView = ({
 
 	const briefColumn = (
 		<main className={styles.page}>
+			<LanguageSwitcher />
 			<BriefHeader
 				date={date}
 				latestDate={latestDate}
@@ -101,6 +103,7 @@ export const BriefPage = ({
 	}
 	return (
 		<main className={styles.page}>
+			<LanguageSwitcher />
 			<div role="alert">
 				<p>{t("status.invalidInputError")}</p>
 				{/* 新しいタブでも開けるよう href を持たせ、普通のクリックは画面の再読み込みなしで移動する */}
