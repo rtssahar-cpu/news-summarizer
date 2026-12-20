@@ -41,6 +41,17 @@ describe("ChatQuestionForm", () => {
 		expect(input().value).toBe("");
 	});
 
+	test("入力した文の向きに合わせ、空のときは画面の向きのままにする", () => {
+		renderForm();
+		expect(input().hasAttribute("dir")).toBe(false);
+
+		type("NEC: מה המחיר?");
+		expect(input().dir).toBe("rtl");
+
+		type("NECの発表は？");
+		expect(input().dir).toBe("ltr");
+	});
+
 	test.each([{ ctrlKey: true }, { metaKey: true }])(
 		"%o と Enter で送る",
 		(modifier) => {

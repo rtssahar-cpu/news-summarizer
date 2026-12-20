@@ -4,6 +4,7 @@ import {
 	ExternalServiceError,
 	InvalidInputError,
 } from "../../entities/application_error";
+import { detectTextDirection } from "../../entities/text_direction";
 import type { ChatTurn } from "../hooks/brief_chat_state";
 import { ChatAnswer } from "./chat_answer";
 import styles from "./chat_turn_item.module.css";
@@ -60,7 +61,15 @@ const AnswerProgressNote = ({ turn, onRetry }: ChatTurnItemProps) => {
 /** 質問1つと、その回答。停止・失敗しても、届いた分の回答は表示したままにする。`<ol>` の中に置く */
 export const ChatTurnItem = ({ turn, onRetry }: ChatTurnItemProps) => (
 	<li className={styles.turn}>
-		<p className={styles.question}>{turn.question}</p>
+		<p className={styles.question}>
+			{/* 向きは中の文にだけ付ける（吹き出しに付けると、行末側に寄せる向きまで変わるため） */}
+			<span
+				className={styles.questionText}
+				dir={detectTextDirection(turn.question)}
+			>
+				{turn.question}
+			</span>
+		</p>
 		{turn.answer !== "" && <ChatAnswer answer={turn.answer} />}
 		<AnswerProgressNote turn={turn} onRetry={onRetry} />
 	</li>

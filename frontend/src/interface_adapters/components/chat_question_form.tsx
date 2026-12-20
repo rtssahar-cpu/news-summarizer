@@ -1,5 +1,6 @@
 import { type KeyboardEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { detectTextDirection } from "../../entities/text_direction";
 import {
 	countCharacters,
 	MAX_QUESTION_LENGTH,
@@ -59,6 +60,8 @@ export const ChatQuestionForm = ({
 				className={styles.input}
 				rows={3}
 				value={text}
+				// 空のときは、案内の文（placeholder）に合わせて画面の向きのままにする
+				dir={text === "" ? undefined : detectTextDirection(text)}
 				onChange={(event) => setText(event.target.value)}
 				onKeyDown={(event) => {
 					if (isSendShortcut(event)) {

@@ -15,6 +15,11 @@
 	white-space: pre-wrap;
 }
 
+/* 複数行の質問を、文の向きに合わせて行頭から揃える */
+.questionText {
+	display: block;
+}
+
 .stopped {
 	color: #555555;
 	font-size: 0.85rem;

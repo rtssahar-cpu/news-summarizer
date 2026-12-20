@@ -43,6 +43,12 @@ describe("ChatTurnItem", () => {
 		expect(screen.getByText("**UUV**とは")).toBeDefined();
 	});
 
+	test("質問を、画面の言語によらず質問の言語の向きで表示する", () => {
+		renderTurn({ question: "מה NEC הודיעה?" });
+
+		expect(screen.getByText("מה NEC הודיעה?").dir).toBe("rtl");
+	});
+
 	test("回答中は、届いた分と回答中であることを表示する", () => {
 		renderTurn({ answer: "途中", progress: { status: "answering" } });
 
