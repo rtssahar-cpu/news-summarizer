@@ -15,6 +15,10 @@ export const en: Dictionary = {
 	language: {
 		label: "Language",
 	},
+	overview: {
+		heading: "Key points",
+		articles: "Source articles",
+	},
 	article: {
 		categories: "Categories",
 		openOriginal: "Open original article",

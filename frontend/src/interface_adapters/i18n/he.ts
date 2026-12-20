@@ -15,6 +15,10 @@ export const he: Dictionary = {
 	language: {
 		label: "שפה",
 	},
+	overview: {
+		heading: "עיקרי הדברים",
+		articles: "כתבות המקור",
+	},
 	article: {
 		categories: "קטגוריות",
 		openOriginal: "לכתבה המקורית",

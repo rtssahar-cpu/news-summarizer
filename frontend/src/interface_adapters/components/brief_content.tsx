@@ -6,6 +6,7 @@ import {
 } from "../../entities/application_error";
 import type { DailyBriefState } from "../hooks/use_daily_brief";
 import { BriefArticleList } from "./brief_article_list";
+import { BriefOverview } from "./brief_overview";
 
 type BriefContentProps = {
 	readonly state: DailyBriefState;
@@ -51,6 +52,13 @@ export const BriefContent = ({ state, onReload }: BriefContentProps) => {
 				</div>
 			);
 		case "loaded":
-			return <BriefArticleList brief={state.brief} />;
+			return (
+				<>
+					{state.brief.overview && (
+						<BriefOverview overview={state.brief.overview} />
+					)}
+					<BriefArticleList brief={state.brief} />
+				</>
+			);
 	}
 };

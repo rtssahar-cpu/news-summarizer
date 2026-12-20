@@ -18,6 +18,11 @@ export const ja = {
 	language: {
 		label: "表示する言語",
 	},
+	/** 今日の要点。過去の日付でも表示するため、見出しに「今日の」は付けない */
+	overview: {
+		heading: "要点",
+		articles: "元にした記事",
+	},
 	article: {
 		categories: "分類",
 		openOriginal: "元記事を開く",
