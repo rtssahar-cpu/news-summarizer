@@ -4,6 +4,7 @@ import type { Dictionary } from "./dictionary";
 export const en: Dictionary = {
 	brief: {
 		heading: "Defense Brief – {{date}}",
+		pageTitle: "Defense Brief",
 		previousDay: "Previous day",
 		nextDay: "Next day",
 		noArticles: "No articles for this day",
