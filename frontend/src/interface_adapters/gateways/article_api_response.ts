@@ -1,11 +1,21 @@
 import { z } from "zod";
-import type { SummarizedArticle } from "../../entities/article";
+import type { ArticleText, SummarizedArticle } from "../../entities/article";
 import { InvalidArticleApiResponseError } from "../../use_cases/errors";
 
 // 日時は時差つき（"Z" または "+09:00"）だけを受け付ける。時差のない日時は解釈が環境で変わるため不正とする
 const offsetDateTimeSchema = z.iso
 	.datetime({ offset: true })
 	.transform((text) => new Date(text));
+
+// バックエンドの `ArticleTranslationResponse`（article_schemas.py）に対応する
+const articleTranslationSchema = z
+	.object({ title: z.string(), summary_text: z.string() })
+	.transform(
+		(translation): ArticleText => ({
+			title: translation.title,
+			summaryText: translation.summary_text,
+		}),
+	);
 
 // バックエンドの `SummarizedArticleResponse`（article_schemas.py）に対応する
 const summarizedArticleSchema = z
@@ -22,6 +32,11 @@ const summarizedArticleSchema = z
 		mentions_price: z.boolean(),
 		mentions_israel: z.boolean(),
 		summarized_at: offsetDateTimeSchema,
+		// まだ訳がない記事は {} になる。画面が対応していない言語の訳は読み捨てる
+		translations: z.object({
+			en: articleTranslationSchema.optional(),
+			he: articleTranslationSchema.optional(),
+		}),
 	})
 	.transform(
 		(article): SummarizedArticle => ({
@@ -35,6 +50,7 @@ const summarizedArticleSchema = z
 			mentionsPrice: article.mentions_price,
 			mentionsIsrael: article.mentions_israel,
 			summarizedAt: article.summarized_at,
+			translations: article.translations,
 		}),
 	);
 

@@ -25,6 +25,7 @@ const ARTICLE: SummarizedArticle = {
 	mentionsPrice: false,
 	mentionsIsrael: false,
 	summarizedAt: new Date("2026-12-16T01:00:00Z"),
+	translations: {},
 };
 
 const answer: AskBriefQuestion = async function* ({ question }) {

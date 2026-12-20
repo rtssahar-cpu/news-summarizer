@@ -25,8 +25,13 @@ describe("parseArticleListResponse", () => {
 			mentionsPrice: true,
 			mentionsIsrael: false,
 			summarizedAt: new Date("2026-11-17T21:00:00Z"),
+			translations: {
+				en: { title: "Notice", summaryText: "Overview: Notice." },
+				he: { title: "הודעה", summaryText: "סקירה: הודעה." },
+			},
 		});
 		expect(parsed.articles[1]?.matchedCategories).toEqual([]);
+		expect(parsed.articles[1]?.translations).toEqual({});
 	});
 
 	test("画面が知らない分類のキーも受け付ける", () => {
@@ -36,11 +41,24 @@ describe("parseArticleListResponse", () => {
 		).toEqual(["new_category"]);
 	});
 
+	test("画面が対応していない言語の訳は読み捨てる", () => {
+		const translation = { title: "Avis", summary_text: "Résumé" };
+		const body = withFirstArticle({ translations: { fr: translation } });
+		expect(parseArticleListResponse(body).articles[0]?.translations).toEqual(
+			{},
+		);
+	});
+
 	test.each([
 		["JSONがオブジェクトでない", null],
 		["date がない", { articles: [] }],
 		["date が実在しない日", { date: "2026-02-30", articles: [] }],
 		["項目が足りない", withFirstArticle({ title: undefined })],
+		["translations がない", withFirstArticle({ translations: undefined })],
+		[
+			"訳の項目が足りない",
+			withFirstArticle({ translations: { en: { title: "Notice" } } }),
+		],
 		["型が違う", withFirstArticle({ article_id: "1" })],
 		[
 			"日時に時差がない",

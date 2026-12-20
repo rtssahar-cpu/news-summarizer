@@ -20,6 +20,7 @@ const buildArticle = (
 	mentionsPrice: false,
 	mentionsIsrael: false,
 	summarizedAt: new Date("2026-11-30T01:00:00Z"),
+	translations: {},
 });
 
 describe("buildDailyBrief", () => {

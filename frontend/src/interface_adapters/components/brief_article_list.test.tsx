@@ -23,6 +23,7 @@ const createArticle = (
 	mentionsPrice: false,
 	mentionsIsrael: false,
 	summarizedAt: new Date("2026-12-16T01:00:00Z"),
+	translations: {},
 });
 
 const CATEGORIZED = createArticle(1, ["standoff_missile"]);

@@ -17,6 +17,7 @@ const ARTICLE: SummarizedArticle = {
 	mentionsPrice: false,
 	mentionsIsrael: false,
 	summarizedAt: new Date("2026-12-16T00:00:00Z"),
+	translations: {},
 };
 
 const renderCard = (article: SummarizedArticle) =>
