@@ -5,8 +5,13 @@ import pytest
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
+from app.entities.article_translation import ArticleTranslation, TranslationLanguage
 from app.entities.category import Category
-from app.interface_adapters.gateways.models import ArticleModel, SummaryModel
+from app.interface_adapters.gateways.models import (
+    ArticleModel,
+    ArticleTranslationModel,
+    SummaryModel,
+)
 from app.interface_adapters.gateways.sqlalchemy_article_summary_reader import (
     SqlAlchemyArticleSummaryReader,
 )
@@ -27,6 +32,12 @@ def make_summary_model() -> SummaryModel:
         title="防衛装備庁と契約を締結",
         body="三菱重工業は、防衛装備庁と契約を締結した。",
         published_at=PUBLISHED_AT,
+        translations=[
+            ArticleTranslationModel(
+                language="en", title="Contract signed", summary_text="Overview: signed"
+            ),
+            ArticleTranslationModel(language="he", title="נחתם חוזה", summary_text="סקירה: נחתם"),
+        ],
     )
     return SummaryModel(
         id=10,
@@ -62,6 +73,12 @@ def test_list_summarized_between_converts_models_to_summarized_articles() -> Non
             mentions_price=True,
             mentions_israel=False,
             summarized_at=SUMMARIZED_AT,
+            translations=(
+                ArticleTranslation(
+                    TranslationLanguage.ENGLISH, "Contract signed", "Overview: signed"
+                ),
+                ArticleTranslation(TranslationLanguage.HEBREW, "נחתם חוזה", "סקירה: נחתם"),
+            ),
         ),
     )
 

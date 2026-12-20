@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 
+from app.entities.article_translation import ArticleTranslation
 from app.entities.category import Category
 
 
@@ -22,6 +23,8 @@ class SummarizedArticle:
     mentions_price: bool
     mentions_israel: bool
     summarized_at: datetime
+    # 英語・ヘブライ語の訳。まだ訳がない記事は空（`title` と `summary_text` は常に原文の日本語）
+    translations: tuple[ArticleTranslation, ...] = ()
 
 
 class ArticleSummaryReader(Protocol):
