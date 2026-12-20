@@ -41,6 +41,8 @@ def integration_engine() -> Iterator[Engine]:
 def db_session(integration_engine: Engine) -> Iterator[Session]:
     # 前のテストが途中で落ちてもデータが残らないよう、後ではなく前に消す
     with integration_engine.begin() as connection:
-        connection.execute(text("TRUNCATE articles, summaries RESTART IDENTITY CASCADE"))
+        connection.execute(
+            text("TRUNCATE articles, summaries, article_translations RESTART IDENTITY CASCADE")
+        )
     with Session(integration_engine) as session:
         yield session
