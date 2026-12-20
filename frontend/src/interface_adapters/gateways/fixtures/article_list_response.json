@@ -11,7 +11,11 @@
 			"matched_categories": ["standoff_missile", "contractor_mitsubishi_heavy"],
 			"mentions_price": true,
 			"mentions_israel": false,
-			"summarized_at": "2026-11-17T21:00:00Z"
+			"summarized_at": "2026-11-17T21:00:00Z",
+			"translations": {
+				"en": { "title": "Notice", "summary_text": "Overview: Notice." },
+				"he": { "title": "הודעה", "summary_text": "סקירה: הודעה." }
+			}
 		},
 		{
 			"article_id": 2,
@@ -23,7 +27,8 @@
 			"matched_categories": [],
 			"mentions_price": false,
 			"mentions_israel": false,
-			"summarized_at": "2026-11-17T23:45:00Z"
+			"summarized_at": "2026-11-17T23:45:00Z",
+			"translations": {}
 		}
 	]
 }

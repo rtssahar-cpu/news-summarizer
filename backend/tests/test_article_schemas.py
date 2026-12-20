@@ -1,5 +1,7 @@
+import dataclasses
 from datetime import UTC, date, datetime
 
+from app.entities.article_translation import ArticleTranslation, TranslationLanguage
 from app.entities.category import Category
 from app.interface_adapters.controllers.article_schemas import (
     SummarizedArticleListResponse,
@@ -19,6 +21,10 @@ SUMMARIZED_ARTICLE = SummarizedArticle(
     mentions_price=True,
     mentions_israel=False,
     summarized_at=datetime(2026, 11, 17, 21, tzinfo=UTC),
+    translations=(
+        ArticleTranslation(TranslationLanguage.ENGLISH, "Notice", "Overview: Notice."),
+        ArticleTranslation(TranslationLanguage.HEBREW, "הודעה", "סקירה: הודעה."),
+    ),
 )
 
 
@@ -42,6 +48,19 @@ def test_list_response_serializes_to_snake_case_json_with_date() -> None:
                 "mentions_price": True,
                 "mentions_israel": False,
                 "summarized_at": "2026-11-17T21:00:00Z",
+                "translations": {
+                    "en": {"title": "Notice", "summary_text": "Overview: Notice."},
+                    "he": {"title": "הודעה", "summary_text": "סקירה: הודעה."},
+                },
             }
         ],
     }
+
+
+def test_untranslated_article_is_serialized_with_empty_translations() -> None:
+    untranslated = dataclasses.replace(SUMMARIZED_ARTICLE, translations=())
+
+    response = SummarizedArticleResponse.from_summarized_article(untranslated)
+
+    body = response.model_dump(mode="json")
+    assert (body["title"], body["translations"]) == ("お知らせ", {})
