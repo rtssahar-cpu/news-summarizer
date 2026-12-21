@@ -94,7 +94,7 @@ const articleListResponseSchema = z.object({
 	articles: z.array(summarizedArticleSchema),
 });
 
-/** `GET /articles` の応答。`date` は "YYYY-MM-DD"（頼んだ日との照合は呼び出し側で行う） */
+/** `GET /api/articles` の応答。`date` は "YYYY-MM-DD"（頼んだ日との照合は呼び出し側で行う） */
 export type ArticleListResponse = {
 	readonly date: string;
 	readonly overview: DailyOverview | null;
