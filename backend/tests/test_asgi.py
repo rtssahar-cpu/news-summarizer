@@ -1,13 +1,18 @@
 import logging
 from collections.abc import Iterator
 from datetime import date
+from pathlib import Path
 from unittest.mock import MagicMock, create_autospec, patch
 
 import pytest
 from fastapi.testclient import TestClient
 
 from app.frameworks import asgi
-from app.frameworks.asgi import build_answerer_provider, create_app
+from app.frameworks.asgi import (
+    build_answerer_provider,
+    create_app,
+    resolve_frontend_directory,
+)
 from app.use_cases.access_policy import (
     AccessPolicy,
     AllowedEmailsPolicy,
@@ -129,3 +134,12 @@ def test_app_info_logs_are_enabled_on_startup() -> None:
     finally:
         # ほかのテストのログに影響させないため
         app_logger.setLevel(original_level)
+
+
+@pytest.mark.parametrize(
+    ("directory", "expected"), [(None, None), ("", None), ("/srv/frontend", Path("/srv/frontend"))]
+)
+def test_frontend_directory_is_resolved_from_environment(
+    directory: str | None, expected: Path | None
+) -> None:
+    assert resolve_frontend_directory(directory) == expected

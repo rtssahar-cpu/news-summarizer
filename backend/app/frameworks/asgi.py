@@ -2,6 +2,7 @@ import logging
 import os
 from collections.abc import AsyncGenerator, Generator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from anthropic import Anthropic
 from fastapi import FastAPI
@@ -19,6 +20,7 @@ from app.interface_adapters.controllers.brief_chat_controller import (
     build_brief_chat_router,
 )
 from app.interface_adapters.controllers.error_handlers import register_error_handlers
+from app.interface_adapters.controllers.frontend_files import FrontendFiles
 from app.interface_adapters.controllers.health_controller import build_health_router
 from app.interface_adapters.gateways.claude_brief_chat_responder import ClaudeBriefChatResponder
 from app.interface_adapters.gateways.sqlalchemy_article_summary_reader import (
@@ -66,15 +68,22 @@ def build_answerer_provider(anthropic_api_key: str | None) -> AnswererProvider |
     return provide_brief_question_answerer
 
 
+def resolve_frontend_directory(directory: str | None) -> Path | None:
+    """環境変数 `FRONTEND_DIRECTORY` から、画面のファイルの置き場所を決める。未設定なら `None`。"""
+    return Path(directory) if directory else None
+
+
 def create_app(
     app_version: str,
     access_policy: AccessPolicy,
     provide_day_reader: DayReaderProvider,
     provide_answerer: AnswererProvider | None = None,
+    frontend_directory: Path | None = None,
 ) -> FastAPI:
     """アプリを組み立てる。DBやAIに依存する部分（`provide_*`）はテストで差し替えられるよう注入する。
 
     対話のAPIは料金がかかるため、`provide_answerer` を渡した場合だけ登録する。
+    画面は、`frontend_directory` を渡した場合だけ配信する（ローカルではViteが配信する）。
     """
     app = FastAPI(lifespan=configure_logging_on_startup)
     app.add_middleware(AccessControlMiddleware, access_policy=access_policy)
@@ -83,6 +92,9 @@ def create_app(
     app.include_router(build_articles_router(provide_day_reader), prefix=API_PREFIX)
     if provide_answerer is not None:
         app.include_router(build_brief_chat_router(provide_answerer), prefix=API_PREFIX)
+    # / はすべてのパスに当てはまるため、APIを隠さないよう最後に置く
+    if frontend_directory is not None:
+        app.mount("/", FrontendFiles(frontend_directory))
     return app
 
 
@@ -96,4 +108,6 @@ app = create_app(
     provide_day_reader=provide_summarized_day_reader,
     # 認証ができるまで本番のAPIサーバーにはキーを渡さず、対話のAPIを無効のままにする
     provide_answerer=build_answerer_provider(os.environ.get("ANTHROPIC_API_KEY")),
+    # 本番のイメージだけが画面のファイルを持つ（Dockerfile の production ステージ）
+    frontend_directory=resolve_frontend_directory(os.environ.get("FRONTEND_DIRECTORY")),
 )
