@@ -26,6 +26,8 @@ services:
       - .env
     environment:
       POSTGRES_HOST: db
+      # ローカルにはログインの仕組みがないため、使える人の照合をしない（本番では設定しない）
+      ACCESS_CONTROL: disabled
     depends_on:
       db:
         condition: service_healthy

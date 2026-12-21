@@ -6,8 +6,10 @@ from contextlib import asynccontextmanager
 from anthropic import Anthropic
 from fastapi import FastAPI
 
+from app.frameworks.access_settings import build_access_policy
 from app.frameworks.database import SessionLocal
 from app.frameworks.logging_config import LOG_FORMAT
+from app.interface_adapters.controllers.access_control import AccessControlMiddleware
 from app.interface_adapters.controllers.articles_controller import (
     DayReaderProvider,
     build_articles_router,
@@ -25,6 +27,7 @@ from app.interface_adapters.gateways.sqlalchemy_article_summary_reader import (
 from app.interface_adapters.gateways.sqlalchemy_daily_overview_repository import (
     SqlAlchemyDailyOverviewRepository,
 )
+from app.use_cases.access_policy import AccessPolicy
 from app.use_cases.answer_brief_question import BriefQuestionAnswerer
 from app.use_cases.list_summarized_articles import SummarizedArticleLister
 from app.use_cases.read_summarized_day import SummarizedDayReader
@@ -62,6 +65,7 @@ def build_answerer_provider(anthropic_api_key: str | None) -> AnswererProvider |
 
 def create_app(
     app_version: str,
+    access_policy: AccessPolicy,
     provide_day_reader: DayReaderProvider,
     provide_answerer: AnswererProvider | None = None,
 ) -> FastAPI:
@@ -70,6 +74,7 @@ def create_app(
     対話のAPIは料金がかかるため、`provide_answerer` を渡した場合だけ登録する。
     """
     app = FastAPI(lifespan=configure_logging_on_startup)
+    app.add_middleware(AccessControlMiddleware, access_policy=access_policy)
     register_error_handlers(app)
     app.include_router(build_health_router(app_version))
     app.include_router(build_articles_router(provide_day_reader))
@@ -81,6 +86,10 @@ def create_app(
 # APP_VERSION はビルド時にコミット SHA が埋め込まれる（Dockerfile の production ステージ）
 app = create_app(
     app_version=os.environ.get("APP_VERSION", "unknown"),
+    access_policy=build_access_policy(
+        allowed_emails=os.environ.get("ALLOWED_EMAILS"),
+        access_control=os.environ.get("ACCESS_CONTROL"),
+    ),
     provide_day_reader=provide_summarized_day_reader,
     # 認証ができるまで本番のAPIサーバーにはキーを渡さず、対話のAPIを無効のままにする
     provide_answerer=build_answerer_provider(os.environ.get("ANTHROPIC_API_KEY")),
