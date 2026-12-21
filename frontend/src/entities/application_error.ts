@@ -18,6 +18,12 @@ export abstract class ExternalServiceError extends ApplicationError {}
 export abstract class InternalError extends ApplicationError {}
 
 /**
+ * ログインし直せば直るエラー（ログインの期限切れ）。
+ * 時間をおいても、同じ操作を繰り返しても直らないため、画面は「ログインし直す」を出す
+ */
+export abstract class SignInRequiredError extends ApplicationError {}
+
+/**
  * 利用者の入力が不正なエラー（URLの日付が実在しない等）。
  * 画面は入力を直すように出す（今日の日付に戻す等）。
  * 同じ値でもAPIの応答に含まれていた場合は不具合のため、受け取った層で InternalError 側に変換する

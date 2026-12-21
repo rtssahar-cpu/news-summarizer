@@ -3,11 +3,13 @@ import {
 	type ApplicationError,
 	ExternalServiceError,
 	InvalidInputError,
+	SignInRequiredError,
 } from "../../entities/application_error";
 import { detectTextDirection } from "../../entities/text_direction";
 import type { ChatTurn } from "../hooks/brief_chat_state";
 import { ChatAnswer } from "./chat_answer";
 import styles from "./chat_turn_item.module.css";
+import { SignInAgainNotice } from "./sign_in_again_notice";
 
 type ChatTurnItemProps = {
 	readonly turn: ChatTurn;
@@ -42,6 +44,9 @@ const AnswerProgressNote = ({ turn, onRetry }: ChatTurnItemProps) => {
 		case "stopped":
 			return <p className={styles.stopped}>{t("chat.stopped")}</p>;
 		case "failed":
+			if (progress.error instanceof SignInRequiredError) {
+				return <SignInAgainNotice />;
+			}
 			return (
 				<div role="alert">
 					<p>{t(toErrorMessageKey(progress.error))}</p>

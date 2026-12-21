@@ -82,6 +82,10 @@ export const he: Dictionary = {
 		nec: "NEC",
 		hitachi: "היטאצ'י",
 	},
+	signIn: {
+		expired: "תוקף ההתחברות פג",
+		again: "התחברות מחדש",
+	},
 	status: {
 		loading: "טוען…",
 		reload: "טעינה מחדש",

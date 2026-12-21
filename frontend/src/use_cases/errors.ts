@@ -2,6 +2,7 @@ import {
 	ExternalServiceError,
 	InternalError,
 	InvalidInputError,
+	SignInRequiredError,
 } from "../entities/application_error";
 
 /**
@@ -84,4 +85,13 @@ export class InvalidBriefChatResponseError extends InternalError {
 /** AIへの質問が空、または長すぎる。利用者が質問を直せば送れる */
 export class InvalidBriefQuestionError extends InvalidInputError {
 	override readonly name = "InvalidBriefQuestionError";
+}
+
+/** 画面を開いたままログインの期限が切れ、APIを呼べない（記事・対話のどちらのAPIでも起きる） */
+export class SessionExpiredError extends SignInRequiredError {
+	override readonly name = "SessionExpiredError";
+
+	constructor() {
+		super("ログインの期限が切れています");
+	}
 }

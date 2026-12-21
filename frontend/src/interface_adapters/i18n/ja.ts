@@ -91,6 +91,10 @@ export const ja = {
 		nec: "NEC",
 		hitachi: "日立製作所",
 	},
+	signIn: {
+		expired: "ログインの期限が切れました",
+		again: "ログインし直す",
+	},
 	status: {
 		loading: "読み込み中…",
 		reload: "再読み込み",

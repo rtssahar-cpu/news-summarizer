@@ -4,11 +4,15 @@ import { describe, expect, test, vi } from "vitest";
 import {
 	BriefChatUnavailableError,
 	InvalidBriefQuestionError,
+	SessionExpiredError,
 	UnexpectedBriefChatStatusError,
 } from "../../use_cases/errors";
 import type { ChatTurn } from "../hooks/brief_chat_state";
+import { reloadPage } from "../hooks/reload_page";
 import { createI18n } from "../i18n/create_i18n";
 import { ChatTurnItem } from "./chat_turn_item";
+
+vi.mock("../hooks/reload_page", () => ({ reloadPage: vi.fn<() => void>() }));
 
 const COMPLETED_TURN: ChatTurn = {
 	question: "UUVの記事はありますか",
@@ -78,6 +82,15 @@ describe("ChatTurnItem", () => {
 		);
 		fireEvent.click(screen.getByRole("button", { name: "再送" }));
 		expect(onRetry).toHaveBeenCalledOnce();
+	});
+
+	test("ログインの期限切れは、再送ではなく、ログインし直すボタンでページごと開き直す", () => {
+		const error = new SessionExpiredError();
+		renderTurn({ progress: { status: "failed", error } }, () => undefined);
+
+		expect(screen.queryByRole("button", { name: "再送" })).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "ログインし直す" }));
+		expect(reloadPage).toHaveBeenCalledOnce();
 	});
 
 	test("最後の質問でなければ（onRetry がなければ）、再送のボタンを出さない", () => {

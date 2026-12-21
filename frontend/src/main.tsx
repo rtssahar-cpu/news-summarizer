@@ -23,7 +23,7 @@ if (!rootElement) {
 const i18n = createI18n(readPreferredLanguage());
 const loadDailyBrief = createLoadDailyBrief(
 	// `fetch` をそのまま渡すと this が外れるため、関数で包む
-	createFetchSummarizedDayReader((url) => fetch(url), API_BASE_URL),
+	createFetchSummarizedDayReader((url, init) => fetch(url, init), API_BASE_URL),
 );
 const askBriefQuestion = createAskBriefQuestion(
 	createFetchBriefChatResponder((url, init) => fetch(url, init), API_BASE_URL),
