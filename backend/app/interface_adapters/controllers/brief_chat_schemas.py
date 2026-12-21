@@ -31,7 +31,7 @@ class ChatMessageRequest(BaseModel):
 
 
 class BriefChatRequest(BaseModel):
-    """`POST /briefs/{date}/chat` のリクエスト。"""
+    """`POST /api/briefs/{date}/chat` のリクエスト。"""
 
     model_config = ConfigDict(frozen=True)
 

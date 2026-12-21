@@ -16,7 +16,7 @@ export type ArticleText = {
 	readonly summaryText: string;
 };
 
-/** 要約済みの記事1件（`GET /articles` の記事1件分に対応する） */
+/** 要約済みの記事1件（`GET /api/articles` の記事1件分に対応する） */
 export type SummarizedArticle = ArticleText & {
 	readonly articleId: number;
 	/** 記事の取得元のキー（例: "mod"）。表示名は翻訳の辞書で決める */
