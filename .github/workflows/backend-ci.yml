@@ -1,7 +1,7 @@
 name: Backend CI
 
 # 必須チェックを常に報告させるため、ワークフローは毎回起動する。
-# backend に変更がなければジョブをスキップする（スキップは必須チェック上「成功」扱い）
+# backend にも frontend にも変更がなければジョブをスキップする（スキップは必須チェック上「成功」扱い）
 on:
   push:
     branches: [main]
@@ -26,6 +26,7 @@ jobs:
           filters: |
             backend:
               - 'backend/**'
+              - 'frontend/**' # 画面も本番のイメージに含めて配信するため
               - '.github/workflows/backend-ci.yml'
               - '.github/workflows/deploy-backend.yml'
 
@@ -49,7 +50,7 @@ jobs:
           cache-from: type=gha,scope=backend
           cache-to: type=gha,mode=max,scope=backend
 
-  # 本番イメージ（--no-dev）が実際に起動し /health に応答するかを確認する
+  # 本番イメージ（--no-dev）が実際に起動し、/health に応答して画面を配信するかを確認する
   smoke-test:
     name: Backend smoke test (production image)
     needs: changes
@@ -64,13 +65,17 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: backend
+          build-contexts: |
+            frontend=frontend
           target: production
           load: true
           tags: backend-smoke:ci
           cache-from: type=gha,scope=backend
 
       - name: Start container
-        run: docker run -d --name backend-smoke -p 8000:8000 backend-smoke:ci
+        run: |
+          docker run -d --name backend-smoke -p 8000:8000 \
+            -e ALLOWED_EMAILS=smoke@example.com backend-smoke:ci
 
       - name: Check /health
         run: |
@@ -83,6 +88,19 @@ jobs:
           done
           echo "::error::/health did not respond with status ok within 30s"
           exit 1
+
+      # 画面が使うJavaScriptまで届くことと、許可のない人には画面も見せないことを確認する
+      - name: Check frontend is served only to permitted users
+        run: |
+          set -euo pipefail
+          user="X-MS-CLIENT-PRINCIPAL-NAME: smoke@example.com"
+          script=$(curl -fsS -H "$user" http://localhost:8000/ | grep -o '/assets/[^"]*\.js' | head -n 1)
+          curl -fsS -H "$user" -o /dev/null "http://localhost:8000$script"
+          status=$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:8000/)
+          if [ "$status" != "403" ]; then
+            echo "::error::/ returned $status without sign-in (expected 403)"
+            exit 1
+          fi
 
       - name: Show container logs on failure
         if: failure()
@@ -130,7 +148,7 @@ jobs:
             -e DATABASE_URL -e TEST_DATABASE_URL="$DATABASE_URL" \
             backend-dev:ci sh -c "alembic upgrade head && pytest -m integration"
 
-  # main への push で backend のテスト・スモークテスト・総合テストが成功した場合のみデプロイする
+  # main への push で、backend か frontend が変わり、テスト・スモークテスト・総合テストが成功した場合のみデプロイする
   deploy:
     name: Deploy backend
     needs: [backend, smoke-test, integration-test]
