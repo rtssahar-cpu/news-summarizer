@@ -43,7 +43,7 @@
         <mxCell id="user" value="利用者（ブラウザ）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#333333;" vertex="1" parent="1">
           <mxGeometry x="40" y="115" width="180" height="55" as="geometry" />
         </mxCell>
-        <mxCell id="google" value="Google（ログイン）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#333333;dashed=1;" vertex="1" parent="1">
+        <mxCell id="google" value="Microsoft Entra ID（ログイン）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#333333;dashed=1;" vertex="1" parent="1">
           <mxGeometry x="40" y="320" width="180" height="50" as="geometry" />
         </mxCell>
         <mxCell id="gha" value="GitHub Actions（CI/CD）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#24292F;" vertex="1" parent="1">
