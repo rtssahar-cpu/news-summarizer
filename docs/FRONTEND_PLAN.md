@@ -7,7 +7,8 @@ news-summarizerフロントエンドのアーキテクチャルール・静的�
 
 - `frontend/`: React 19 + Vite + TypeScript 7（npm で依存管理、Biome で lint・フォーマット）
 - ローカル開発は `docker compose up`（db / backend / frontend）。まずはローカルだけで動かし、Viteのproxyでローカルの
-  バックエンドへ転送する（CORSなし）。Azure Static Web Appsへの公開は認証（E）とCORS（C）の後（`docs/PROJECT_PLAN.md` 参照）
+  バックエンドへ転送する（CORSなし）。公開は、バックエンドのイメージに含めて
+  同じURLから配信する（`docs/PROJECT_PLAN.md` の「限定公開の方針」参照）
 
 ## レイヤー構成（2026-11-29にユーザーと合意。`biome.json` の `overrides` で CI が強制する）
 
@@ -206,7 +207,7 @@ AIがコードを書き、人間がレビューする前提で、脆弱性とス
    - 予想していないエラーの受け皿は `UnexpectedErrorGuard`（`src/interface_adapters/components/`）。Error Boundary は自前のクラス
      （新しい依存なし。2026-12-16にユーザーと合意）で、`unhandledrejection` と合わせて画面全体を「不具合が起きました」に置き換える。
      イベントハンドラーの中で同期的に投げたエラー（`window` の `error`）は受け止めていない（今の画面にはそのような処理がないため）
-   - API の URL は `main.tsx` の `/api`（Vite の proxy を通す）。本番の公開（CORS）のときに環境変数へ移す
+   - API の URL は `main.tsx` の `/api`（Vite の proxy を通す）。本番も同じURLの `/api` から配信するため、このまま使う（`docs/PROJECT_PLAN.md` のE-2参照）
    - 2026-12-18に `docker compose` で起動し、ブラウザで画面の表示を確認済み
 
 段階2: AIとの対話（バックエンドの `docs/BACKEND_PLAN.md` のステップ7が済んでから）
