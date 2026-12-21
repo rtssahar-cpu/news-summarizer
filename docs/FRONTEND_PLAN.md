@@ -163,7 +163,7 @@ AIがコードを書き、人間がレビューする前提で、脆弱性とス
 
 段階1: ブリーフ画面（バックエンドの変更なし）
 
-1. ✅ Viteのproxy（`/api` → `backend:8000`。転送先は環境変数 `API_PROXY_TARGET` で本番のAPIに切り替えられるようにする）、
+1. ✅ Viteのproxy（`/api` → `backend:8000`。転送先は環境変数 `API_PROXY_TARGET` で切り替えられる。本番のAPIには、使える人を制限したため繋げない）、
    テンプレートの削除（画面は空の `<main />` のみ。`docker compose` で `/api/health`・`/api/articles` の転送を確認済み）。動作確認の手順はルートの `README.md` に書いてある（変えたら `README.md` も直す）
 2. ✅ Vitestの導入、entities（記事の型・分類のキー・日付の移動（前日・翌日）・日付の比較（今日より先へ進めないため））
 3. ✅ use_cases: 記事を読み出すポート（`SummarizedDayReader`。16で改名）と、その日のブリーフを作る処理（`createLoadDailyBrief`。分類あり・なしに分ける）
