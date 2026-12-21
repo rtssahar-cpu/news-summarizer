@@ -8,16 +8,27 @@ from fastapi.testclient import TestClient
 
 from app.frameworks import asgi
 from app.frameworks.asgi import build_answerer_provider, create_app
+from app.use_cases.access_policy import (
+    AccessPolicy,
+    AllowedEmailsPolicy,
+    UnrestrictedAccessPolicy,
+)
 from app.use_cases.answer_brief_question import BriefQuestionAnswerer
 from app.use_cases.errors import ArticleStorageError
 from app.use_cases.read_summarized_day import SummarizedDay, SummarizedDayReader
 
 
-def make_client(day_reader: MagicMock) -> TestClient:
+def make_client(day_reader: MagicMock, access_policy: AccessPolicy | None = None) -> TestClient:
     def provide_day_reader() -> Iterator[SummarizedDayReader]:
         yield day_reader
 
-    return TestClient(create_app(app_version="test-sha", provide_day_reader=provide_day_reader))
+    return TestClient(
+        create_app(
+            app_version="test-sha",
+            access_policy=access_policy or UnrestrictedAccessPolicy(),
+            provide_day_reader=provide_day_reader,
+        )
+    )
 
 
 def test_articles_endpoint_uses_injected_day_reader() -> None:
@@ -29,6 +40,15 @@ def test_articles_endpoint_uses_injected_day_reader() -> None:
     assert response.status_code == 200
     assert response.json() == {"date": "2026-11-18", "overview": None, "articles": []}
     day_reader.read.assert_called_once_with(date(2026, 11, 18))
+
+
+def test_request_not_permitted_by_policy_is_rejected() -> None:
+    day_reader = create_autospec(SummarizedDayReader, instance=True)
+
+    response = make_client(day_reader, AllowedEmailsPolicy([])).get("/articles")
+
+    assert response.status_code == 403
+    day_reader.read.assert_not_called()
 
 
 def test_storage_error_is_converted_to_500_by_registered_handler() -> None:
@@ -60,7 +80,12 @@ def test_chat_endpoint_uses_injected_answerer() -> None:
     def provide_answerer() -> Iterator[BriefQuestionAnswerer]:
         yield answerer
 
-    app = create_app("test-sha", asgi.provide_summarized_day_reader, provide_answerer)
+    app = create_app(
+        "test-sha",
+        UnrestrictedAccessPolicy(),
+        asgi.provide_summarized_day_reader,
+        provide_answerer,
+    )
     response = TestClient(app).post("/briefs/2026-12-18/chat", json={"question": "要点は？"})
 
     assert response.status_code == 200
