@@ -94,8 +94,9 @@ AIと翻訳ツールの質を比べるため、Azure Translatorを使えるよ�
 方針と全体の順番は `docs/PROJECT_PLAN.md` の「限定公開の方針」参照（2026-12-21にユーザーと合意）。
 
 1. ⬜ Container Appの組み込みの認証機能を有効にする（E-4）
-   - 未ログインはGoogleのログイン画面へ転送する。`/health` だけは対象から外す（`excludedPaths`。外さないと、デプロイ後の確認が失敗する）
-   - Googleのクライアントシークレットと許可するメールアドレスの一覧は、sensitiveな変数にして `terraform.env` から渡す
+   - IDプロバイダーはMicrosoft Entra ID。発行者（issuer）は自分のテナントのURLに固定し、他のテナントのログインを受け付けない
+   - 未ログインはEntra IDのログイン画面へ転送する。`/health` だけは対象から外す（`excludedPaths`。外さないと、デプロイ後の確認が失敗する）
+   - E-3で登録したアプリのクライアントシークレットと許可するメールアドレスの一覧は、sensitiveな変数にして `terraform.env` から渡す
      （`create-terraform-env.sh` も対応させる）。**一覧は認証機能と同じapplyで設定し、先に設定しない**（理由はE-1参照）
    - 一覧はContainer Appの環境変数 `ALLOWED_EMAILS`（カンマ区切り）で渡す。`ACCESS_CONTROL` は設定しない（ローカル専用）
    - `azurerm_container_app` には認証の設定項目がない（2026-12-21に公式文書で確認）。`azurerm` に別のリソースがあるかを確認し、
