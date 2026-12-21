@@ -16,9 +16,7 @@ type ChatTurnItemProps = {
 };
 
 type ErrorMessageKey =
-	| "chat.externalServiceError"
-	| "chat.internalError"
-	| "chat.invalidInputError";
+	"chat.externalServiceError" | "chat.internalError" | "chat.invalidInputError";
 
 /** エラーの分類（誰が何をすべきか）から文言を決める。分類に当てはまらないものは不具合として扱う */
 const toErrorMessageKey = (error: ApplicationError): ErrorMessageKey => {
