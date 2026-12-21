@@ -67,11 +67,7 @@ VS Code の Remote-SSH で接続している場合は、「ポート」タブで
 
 ### API の転送先
 
-画面から API への通信（`/api`）は、Vite が転送します。転送先によって次の A・B の2通りの確認ができます。
-
-### A. ローカルの API に繋ぐ（いつもの確認）
-
-何も設定しなければこちらになります。画面を作っている途中や、API を変えたときに使います。
+画面から API への通信（`/api`）は、Vite がローカルの API に転送します。
 
 - データはローカルの DB に入っているものだけです。**今日の記事はありません**。画面で過去の日付に移動して確認します
 - 今日の記事も見たい場合は、日次処理を手で実行します。**Claude の API の料金がかかります**（`.env` に `ANTHROPIC_API_KEY` が必要）
@@ -80,24 +76,20 @@ VS Code の Remote-SSH で接続している場合は、「ポート」タブで
   docker compose run --rm backend python -m app.frameworks.daily_job
   ```
 
-### B. 本番の API に繋ぐ（本物のデータでの確認）
+- 本番の API は、許可した人以外を拒否するため、ローカルの画面からは繋げません
 
-毎朝の実際のデータで画面を確認したいときに使います。読むだけなので、本番のデータは変わりません。
+### 使える人の制限
 
-1. 本番の API の URL を調べる（Azure CLI にログインしている必要があります）
+本番の API は、許可したメールアドレスの一覧（環境変数 `ALLOWED_EMAILS`。カンマ区切り）にある人だけが使えます。
+一覧がなければ、`/health` 以外は全員が 403 で拒否されます。
 
-   ```bash
-   az containerapp show -g news-summarizer-rg -n news-summarizer-backend \
-     --query properties.configuration.ingress.fqdn -o tsv
-   ```
+ローカルにはログインの仕組みがないため、`docker-compose.yml` の `ACCESS_CONTROL: disabled` で照合しないようにしています。
+拒否の動きを確かめるときは、`.env` に `ALLOWED_EMAILS=test@example.com` を足して起動し直し、ログインの代わりにヘッダーを付けて呼びます。
 
-2. その URL を転送先に指定して起動する
-
-   ```bash
-   API_PROXY_TARGET=https://<調べたURL> docker compose up
-   ```
-
-- **AI に質問する機能は B では使えません**（料金がかかるため、認証ができるまで本番に出さない方針です）
+```bash
+curl -i http://localhost:8000/articles                                                      # 403
+curl -i -H "X-MS-CLIENT-PRINCIPAL-NAME: test@example.com" http://localhost:8000/articles   # 200
+```
 
 ### スマホでの表示の確認
 
@@ -135,4 +127,4 @@ npm run lint && npm run build
 - **本番**: デプロイ後に、画面が開けて一覧が表示されることを自動で確認する
 - **スマホの実機**: 本番の URL をスマホで開き、許可した Google アカウントでログインして確認する
 
-公開するまでは、上の「B. 本番の API に繋ぐ」が本番に近い確認の代わりになります。
+公開するまでは、本番の API は `/health` 以外が拒否されるため、画面はローカルで確認します。

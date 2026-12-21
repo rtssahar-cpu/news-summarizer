@@ -2,7 +2,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
 // 画面からの /api への通信をバックエンドへ転送する（CORSなしで動かすため）。
-// 本番のAPIで確認するときは API_PROXY_TARGET に本番のURLを指定する（README.md 参照）
+// docker compose を使わずに起動するときは、API_PROXY_TARGET にローカルのAPIのURLを指定する
 const apiProxyTarget = process.env.API_PROXY_TARGET ?? "http://backend:8000";
 
 // https://vite.dev/config/
