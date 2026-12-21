@@ -180,7 +180,7 @@ DBへの保存・読み出し（`SqlAlchemyArticleRepository` / `SqlAlchemyArtic
        途中で失敗したら `error`（`{"detail": "..."}`）。`done` も `error` もなく切れた場合は、失敗として扱うこと
      - 回答の最初の1つが届く前のエラーは、SSEではなく通常のエラー応答（404・500・503のJSON）で返る
    - ✅ 7-4. frameworks: `asgi.py` での組み立て（`build_answerer_provider`）。環境変数 `ANTHROPIC_API_KEY` がある場合だけ
-     対話のAPIを登録する。本番のAPIサーバーにはキーを渡していない（日次のJobだけが持つ）ため、本番では404になる。
+     対話のAPIを登録する。本番のAPIサーバーにはキーを渡していない（日次のJobだけが持つ）ため、本番では対話のAPIが登録されない。
      認証ができたら、Terraformで本番のAPIサーバーにもキーを渡して有効にする（`docs/PROJECT_PLAN.md` のE-6）
      - ローカルでの動作確認（2026-12-19、`docker compose`、要約35件の日）: 3問とも `done` まで届いた。要約一覧は約16,200トークンで、
        続けて質問した2問目はすべてキャッシュから読み出された。料金は1問目が約$0.046、2問目が約$0.007（いずれもSonnet 5.5・`low`）、
@@ -763,6 +763,16 @@ RSSでお知らせ一覧を取得→PDFテキスト抽出、という経路で�
   `ArticleStorageError` がERRORログに出て、500・`{"detail": "..."}` の固定の文言が返った
   - `published_at` / `summarized_at` はDBの値のままUTC（`Z`）で返る（上記の例の `+09:00` とは表記が異なるが同じ時刻の形式）。
     日本時間での表示はフロントエンドで変換する
+
+### 使える人の制限（`docs/PROJECT_PLAN.md` のE-1）
+
+- **判断（`app/use_cases/access_policy.py`）:** `AllowedEmailsPolicy` が一覧と照合する（大文字・小文字と前後の空白は区別しない。
+  一覧が空なら全員を拒否）。`UnrestrictedAccessPolicy` は照合しない（ローカル用）
+- **拒否（`controllers/access_control.py`）:** `AccessControlMiddleware` がアプリ全体に掛かり、ルーターに渡す前に
+  403・`{"detail": "..."}` を返す。対象外は `/health` だけで、`/docs` や存在しないパスも拒否する。APIを足しても個別の設定はいらない
+  - 対話の回答を少しずつ返せるよう、`BaseHTTPMiddleware` は使わずASGIのまま書いている
+- **設定（`app/frameworks/access_settings.py`）:** 照合しないのは、`ALLOWED_EMAILS` がなく、かつ `ACCESS_CONTROL` が
+  `disabled` のときだけ。両方あれば一覧と照合する
 
 ### カテゴリ分類（`app/entities/category.py`）
 
