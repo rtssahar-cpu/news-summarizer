@@ -3,10 +3,12 @@ import {
 	type ApplicationError,
 	ExternalServiceError,
 	InvalidInputError,
+	SignInRequiredError,
 } from "../../entities/application_error";
 import type { DailyBriefState } from "../hooks/use_daily_brief";
 import { BriefArticleList } from "./brief_article_list";
 import { BriefOverview } from "./brief_overview";
+import { SignInAgainNotice } from "./sign_in_again_notice";
 
 type BriefContentProps = {
 	readonly state: DailyBriefState;
@@ -41,6 +43,9 @@ export const BriefContent = ({ state, onReload }: BriefContentProps) => {
 		case "loading":
 			return <p role="status">{t("status.loading")}</p>;
 		case "error":
+			if (state.error instanceof SignInRequiredError) {
+				return <SignInAgainNotice />;
+			}
 			return (
 				<div role="alert">
 					<p>{t(toErrorMessageKey(state.error))}</p>

@@ -2,12 +2,14 @@ import { describe, expect, test } from "vitest";
 import {
 	ExternalServiceError,
 	InternalError,
+	SignInRequiredError,
 } from "../entities/application_error";
 import {
 	ArticleApiUnavailableError,
 	BriefChatUnavailableError,
 	InvalidArticleApiResponseError,
 	InvalidBriefChatResponseError,
+	SessionExpiredError,
 	UnexpectedArticleApiStatusError,
 	UnexpectedBriefChatStatusError,
 } from "./errors";
@@ -93,5 +95,14 @@ describe("InvalidBriefChatResponseError", () => {
 		expect(error.name).toBe("InvalidBriefChatResponseError");
 		expect(error.message).toContain("text がない");
 		expect(error.cause).toBe(parseError);
+	});
+});
+
+describe("SessionExpiredError", () => {
+	test("ログインし直せば直るエラー（SignInRequiredError）に分類される", () => {
+		const error = new SessionExpiredError();
+		expect(error).toBeInstanceOf(SignInRequiredError);
+		expect(error).not.toBeInstanceOf(ExternalServiceError);
+		expect(error.name).toBe("SessionExpiredError");
 	});
 });

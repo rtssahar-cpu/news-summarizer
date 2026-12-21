@@ -85,6 +85,10 @@ export const en: Dictionary = {
 		nec: "NEC",
 		hitachi: "Hitachi",
 	},
+	signIn: {
+		expired: "Your sign-in has expired",
+		again: "Sign in again",
+	},
 	status: {
 		loading: "Loading…",
 		reload: "Reload",

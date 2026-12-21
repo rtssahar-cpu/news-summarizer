@@ -6,10 +6,15 @@ import type {
 import {
 	BriefChatUnavailableError,
 	InvalidBriefChatResponseError,
+	SessionExpiredError,
 	UnexpectedBriefChatStatusError,
 } from "../../use_cases/errors";
 import { readBriefChatAnswer } from "./brief_chat_event_stream";
-import { isTemporarilyUnavailable } from "./http_status";
+import {
+	DO_NOT_FOLLOW_REDIRECT,
+	isSessionExpired,
+	isTemporarilyUnavailable,
+} from "./http_status";
 
 /** HTTP の通信を行う関数。本番では `(url, init) => fetch(url, init)` を、テストでは偽の実装を注入する */
 export type SendHttpRequest = (
@@ -40,6 +45,9 @@ const requestAnswer = async (
 			cause: error,
 		});
 	});
+	if (isSessionExpired(response)) {
+		throw new SessionExpiredError();
+	}
 	if (isTemporarilyUnavailable(response.status)) {
 		throw new BriefChatUnavailableError(`HTTP ${response.status}`);
 	}
@@ -64,6 +72,7 @@ export const createFetchBriefChatResponder = (
 				send,
 				`${apiBaseUrl}/briefs/${date}/chat`,
 				{
+					...DO_NOT_FOLLOW_REDIRECT,
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
 					body: toRequestBody(briefQuestion),

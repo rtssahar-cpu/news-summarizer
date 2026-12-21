@@ -3,12 +3,14 @@ import type { BriefQuestion } from "../../use_cases/brief_chat_responder";
 import {
 	BriefChatUnavailableError,
 	InvalidBriefChatResponseError,
+	SessionExpiredError,
 	UnexpectedBriefChatStatusError,
 } from "../../use_cases/errors";
 import {
 	createFetchBriefChatResponder,
 	type SendHttpRequest,
 } from "./fetch_brief_chat_responder";
+import { createLoginRedirectResponse } from "./test_expired_session_response";
 
 const QUESTION: BriefQuestion = {
 	date: { year: 2026, month: 12, day: 8 },
@@ -56,6 +58,7 @@ describe("createFetchBriefChatResponder", () => {
 		expect(url).toBe("/api/briefs/2026-12-08/chat");
 		expect(init).toMatchObject({
 			method: "POST",
+			redirect: "manual",
 			headers: { "Content-Type": "application/json" },
 		});
 		expect(init?.signal).toBe(controller.signal);
@@ -83,6 +86,15 @@ describe("createFetchBriefChatResponder", () => {
 
 		expect(error).toBeInstanceOf(UnexpectedBriefChatStatusError);
 		expect(error).toHaveProperty("status", status);
+	});
+
+	test.each([
+		["ログイン画面への転送", createLoginRedirectResponse()],
+		["HTTP 401", new Response("", { status: 401 })],
+	])("%s はログインの期限切れにする", async (_, response) => {
+		const { error } = await ask(async () => response);
+
+		expect(error).toBeInstanceOf(SessionExpiredError);
 	});
 
 	test("通信の失敗は、元のエラーを cause に持つ一時的な障害にする", async () => {

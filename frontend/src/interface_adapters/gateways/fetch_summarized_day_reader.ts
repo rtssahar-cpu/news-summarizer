@@ -5,6 +5,7 @@ import {
 import {
 	ArticleApiUnavailableError,
 	InvalidArticleApiResponseError,
+	SessionExpiredError,
 	UnexpectedArticleApiStatusError,
 } from "../../use_cases/errors";
 import type {
@@ -12,21 +13,30 @@ import type {
 	SummarizedDayReader,
 } from "../../use_cases/summarized_day_reader";
 import { parseArticleListResponse } from "./article_api_response";
-import { isTemporarilyUnavailable } from "./http_status";
+import {
+	DO_NOT_FOLLOW_REDIRECT,
+	isSessionExpired,
+	isTemporarilyUnavailable,
+} from "./http_status";
 
 /**
  * HTTP の GET を行う関数。本番ではブラウザの `fetch` を、テストでは偽の実装を注入する。
- * `window.fetch` をそのまま渡すと this が外れて失敗するため、`(url) => fetch(url)` の形で渡す
+ * `window.fetch` をそのまま渡すと this が外れて失敗するため、`(url, init) => fetch(url, init)` の形で渡す
  */
-export type HttpGet = (url: string) => Promise<Response>;
+export type HttpGet = (url: string, init: RequestInit) => Promise<Response>;
 
 const requestArticles = async (
 	httpGet: HttpGet,
 	url: string,
 ): Promise<Response> => {
-	const response = await httpGet(url).catch((error: unknown) => {
-		throw new ArticleApiUnavailableError(undefined, { cause: error });
-	});
+	const response = await httpGet(url, DO_NOT_FOLLOW_REDIRECT).catch(
+		(error: unknown) => {
+			throw new ArticleApiUnavailableError(undefined, { cause: error });
+		},
+	);
+	if (isSessionExpired(response)) {
+		throw new SessionExpiredError();
+	}
 	if (isTemporarilyUnavailable(response.status)) {
 		throw new ArticleApiUnavailableError(response.status);
 	}

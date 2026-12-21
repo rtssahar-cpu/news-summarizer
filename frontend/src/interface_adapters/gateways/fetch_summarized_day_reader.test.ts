@@ -1,8 +1,9 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import type { CalendarDate } from "../../entities/calendar_date";
 import {
 	ArticleApiUnavailableError,
 	InvalidArticleApiResponseError,
+	SessionExpiredError,
 	UnexpectedArticleApiStatusError,
 } from "../../use_cases/errors";
 import {
@@ -10,6 +11,7 @@ import {
 	type HttpGet,
 } from "./fetch_summarized_day_reader";
 import validResponse from "./fixtures/article_list_response.json";
+import { createLoginRedirectResponse } from "./test_expired_session_response";
 
 const REQUESTED_DATE: CalendarDate = { year: 2026, month: 11, day: 18 };
 
@@ -53,6 +55,15 @@ describe("createFetchSummarizedDayReader", () => {
 			await expect(promise).rejects.toMatchObject({ status });
 		},
 	);
+
+	test.each([
+		["ログイン画面への転送", createLoginRedirectResponse()],
+		["HTTP 401", new Response("", { status: 401 })],
+	])("%s はログインの期限切れのエラー", async (_, response) => {
+		const httpGet = vi.fn<HttpGet>(async () => response);
+		await expect(readWith(httpGet)).rejects.toThrow(SessionExpiredError);
+		expect(httpGet.mock.calls[0]?.[1]).toEqual({ redirect: "manual" });
+	});
 
 	test("通信の失敗は一時的に使えないエラーにし、元のエラーを cause に持つ", async () => {
 		const networkError = new TypeError("Failed to fetch");

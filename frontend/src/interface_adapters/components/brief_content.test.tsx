@@ -6,11 +6,15 @@ import { InvalidCalendarDateError } from "../../entities/errors";
 import { buildDailyBrief } from "../../use_cases/daily_brief";
 import {
 	ArticleApiUnavailableError,
+	SessionExpiredError,
 	UnexpectedArticleApiStatusError,
 } from "../../use_cases/errors";
+import { reloadPage } from "../hooks/reload_page";
 import type { DailyBriefState } from "../hooks/use_daily_brief";
 import { createI18n } from "../i18n/create_i18n";
 import { BriefContent } from "./brief_content";
+
+vi.mock("../hooks/reload_page", () => ({ reloadPage: vi.fn<() => void>() }));
 
 const DEC_16: CalendarDate = { year: 2026, month: 12, day: 16 };
 
@@ -51,6 +55,20 @@ describe("BriefContent", () => {
 		);
 		fireEvent.click(screen.getByRole("button", { name: "再読み込み" }));
 		expect(onReload).toHaveBeenCalledOnce();
+	});
+
+	test("ログインの期限切れは、ログインし直すボタンでページごと開き直す", () => {
+		const { onReload } = renderContent({
+			status: "error",
+			error: new SessionExpiredError(),
+		});
+
+		expect(screen.getByRole("alert").textContent).toContain(
+			"ログインの期限が切れました",
+		);
+		fireEvent.click(screen.getByRole("button", { name: "ログインし直す" }));
+		expect(reloadPage).toHaveBeenCalledOnce();
+		expect(onReload).not.toHaveBeenCalled();
 	});
 
 	test("不具合のエラーは、不具合であることを伝え、再読み込みのボタンを出さない", () => {
