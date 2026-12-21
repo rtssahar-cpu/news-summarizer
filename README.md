@@ -109,6 +109,7 @@ npm run lint && npm run build
 ```
 
 - CI と同じ条件で確かめる場合: `docker build --target test backend` / `docker build --target test frontend`
+- 本番のイメージ（画面を含む）を作る場合: `docker build --target production --build-context frontend=frontend backend`
 - DB を扱うコードを変えたときの総合テストの実行方法は `docs/BACKEND_PLAN.md` の「総合テスト」を参照
 
 ---
@@ -118,12 +119,12 @@ npm run lint && npm run build
 | | 状況 | 確認の仕方 |
 |---|---|---|
 | バックエンド（API・毎朝の処理） | 公開済み（Azure Container Apps） | main にマージすると自動でデプロイされ、スモークテスト（`/health` の確認）が自動で走る。GitHub の Actions の画面で結果を見る |
-| フロントエンド | **まだ公開していません** | ログインの対応が済んでから、API と同じ Azure Container Apps に家族だけが使える形で公開します（`docs/PROJECT_PLAN.md` の「限定公開の方針」） |
+| フロントエンド | API と同じイメージでデプロイ済み。**まだ誰も使えません**（403 で拒否） | ログインの対応が済んでから、家族だけが使える形で公開します（`docs/PROJECT_PLAN.md` の「限定公開の方針」） |
 
 フロントエンドを公開した後の確認の仕方（予定）:
 
 - **PR ごと**: 確認用の URL は作らないので、マージ前にローカルで画面を確認する
-- **本番**: デプロイ後に、画面が開けて一覧が表示されることを自動で確認する
+- **本番**: 画面を配信できることはデプロイの前に CI で、起動したことはデプロイ後に `/health` で自動で確認する。一覧の表示はログインが必要なため、本番の URL を開いて確認する
 - **スマホの実機**: 本番の URL をスマホで開き、許可した人のアカウント（Microsoft Entra ID）でログインして確認する
 
-公開するまでは、本番の API は `/health` 以外が拒否されるため、画面はローカルで確認します。
+公開するまでは、本番は `/health` 以外が拒否されるため、画面はローカルで確認します。

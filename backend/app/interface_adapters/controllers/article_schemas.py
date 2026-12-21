@@ -111,7 +111,7 @@ class DailyOverviewResponse(BaseModel):
 
 
 class SummarizedArticleListResponse(BaseModel):
-    """`GET /articles` の応答。どの日（JST）の一覧かを `date` で返す。
+    """`GET /api/articles` の応答。どの日（JST）の一覧かを `date` で返す。
 
     要点がない日（導入前の日付・作れなかった日）は `overview` が `null` になる。
     """

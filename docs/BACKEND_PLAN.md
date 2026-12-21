@@ -67,7 +67,7 @@ DBへの保存・読み出し（`SqlAlchemyArticleRepository` / `SqlAlchemyArtic
 - `backend-ci.yml`: 毎回起動し、変更がなければジョブをスキップする。**ジョブの `name` は Ruleset の必須チェック名と一致させているため変更しない**
 - 総合テストのジョブ（`integration-test`）は `services` で `postgres:16-alpine` を起動し、`dev-deps` のイメージに `backend/` を
   差し込んで `alembic upgrade head` → `pytest -m integration` を実行する（`test` のイメージだとlint・単体テストが二重になるため）
-- main への push で backend が変わっていれば、テスト・スモークテスト・総合テストの成功後に `deploy-backend.yml` が呼ばれ、ghcr.io にイメージを push した上で Azure Container Apps へデプロイされる（OIDC認証、シークレット不要）
+- main への push で backend か frontend が変わっていれば、テスト・スモークテスト・総合テストの成功後に `deploy-backend.yml` が呼ばれ、ghcr.io にイメージを push した上で Azure Container Apps へデプロイされる（OIDC認証、シークレット不要）
 - デプロイ後に本番の `/health` の `version` がコミット SHA と一致するか確認する
 - インフラ（Container App の作成・シークレット・レプリカ数）は CI の管理外。ワークフローではイメージ更新のみ行う
   （インフラは Terraform で管理し、手動で apply する。`docs/INFRA_PLAN.md` 参照）
@@ -169,7 +169,7 @@ DBへの保存・読み出し（`SqlAlchemyArticleRepository` / `SqlAlchemyArtic
      - ✅ 7-2c. `ChatModel` とClaudeのモデルIDの対応・APIの呼び出し・エラーの変換（`claude_brief_chat_responder.py` の
        `ClaudeBriefChatResponder`）。要約一覧（システムプロンプト）はキャッシュさせ、トークン数を質問ごとにINFOログに出す。
        回答の途中のエラーは、SDKが種類によらずステータス200の `APIStatusError` にするため、`BriefChatUnavailableError` とする
-   - ✅ 7-3. controller: `POST /briefs/{date}/chat`（`brief_chat_controller.py` の `build_brief_chat_router`。SSEで応答）と
+   - ✅ 7-3. controller: `POST /api/briefs/{date}/chat`（`brief_chat_controller.py` の `build_brief_chat_router`。SSEで応答）と
      リクエストのスキーマ（`brief_chat_schemas.py`）。`BriefNotFoundError` は404に変換する
      - リクエスト: `{"question": "...", "history": [{"role": "user", "text": "..."}, {"role": "assistant", "text": "..."}],
        "model": "sonnet", "effort": "low", "language": "ja"}`。`question` 以外は省略でき、省略時は履歴なし・`sonnet`・`low`・`ja`
@@ -722,7 +722,7 @@ RSSでお知らせ一覧を取得→PDFテキスト抽出、という経路で�
 
 2026-11-18にユーザーと合意した方針。CORS（ロードマップC）と認証（E。いずれも `docs/PROJECT_PLAN.md` 参照）はステップ6に含めず、別に行う。
 
-- **エンドポイント:** `GET /articles?date=YYYY-MM-DD`。`date` を省略した場合は今日（JST）
+- **エンドポイント:** `GET /api/articles?date=YYYY-MM-DD`（2026-12-21に `/api` の下へ移した。`docs/PROJECT_PLAN.md` のE-2）。`date` を省略した場合は今日（JST）
 - **「その日」は要約した日（JST）:** `Summary.created_at` の日本時間の日付で絞り込む。日次処理は各ソースの最新数件を見るため、
   発表日が数日前の記事もその朝に初めて要約されることがある。要約した日で絞ると「今朝新しく要約された記事」の一覧になり、
   同じ記事が2日にわたって出ることもない
@@ -758,7 +758,7 @@ RSSでお知らせ一覧を取得→PDFテキスト抽出、という経路で�
   ユースケースの組み立ては `asgi.py` が担う（ステップ6-5）
 - **アプリの組み立て（`asgi.py`）:** `provide_summarized_day_reader` がリクエストごとに `SessionLocal()` を開き、
   `with` を抜けるとき（応答の後）に閉じる。`create_app` はこの依存関数を引数で受け取り、テストではDBを使わない関数に差し替える
-- **ローカルでの動作確認（2026-11-28、`docker compose` の `db` / `backend`）:** `GET /articles?date=2026-10-28` で34件が
+- **ローカルでの動作確認（2026-11-28、`docker compose` の `db` / `backend`）:** `GET /api/articles?date=2026-10-28` で34件が
   発表日の新しい順に返り、`date=2026-1028` は422、`date` 省略時は今日（JST）の日付・空の一覧が返った。`db` を止めると
   `ArticleStorageError` がERRORログに出て、500・`{"detail": "..."}` の固定の文言が返った
   - `published_at` / `summarized_at` はDBの値のままUTC（`Z`）で返る（上記の例の `+09:00` とは表記が異なるが同じ時刻の形式）。
@@ -773,6 +773,12 @@ RSSでお知らせ一覧を取得→PDFテキスト抽出、という経路で�
   - 対話の回答を少しずつ返せるよう、`BaseHTTPMiddleware` は使わずASGIのまま書いている
 - **設定（`app/frameworks/access_settings.py`）:** 照合しないのは、`ALLOWED_EMAILS` がなく、かつ `ACCESS_CONTROL` が
   `disabled` のときだけ。両方あれば一覧と照合する
+
+### 画面の配信（`docs/PROJECT_PLAN.md` のE-2）
+
+- `controllers/frontend_files.py` の `FrontendFiles` が、環境変数 `FRONTEND_DIRECTORY` の場所にある画面のファイルを `/` から配信する。
+  設定するのは本番のイメージだけで、ローカルではViteが配信する。設定した場所がなければ起動に失敗する
+- `/` はすべてのパスに当てはまるため、`create_app` の最後に登録する。APIを足すときは、これより前に `/api` を付けて登録する
 
 ### カテゴリ分類（`app/entities/category.py`）
 
