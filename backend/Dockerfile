@@ -18,8 +18,21 @@ RUN mypy
 RUN lint-imports
 RUN pytest --cov
 
+# 画面のビルド。frontend/ は backend/ の外にあるため、名前付きのコンテキストで受け取る
+# （docker build --build-context frontend=frontend）。production をビルドするときだけ必要になる
+FROM node:24-alpine AS frontend-build
+WORKDIR /app
+COPY --from=frontend package.json package-lock.json ./
+RUN npm ci
+COPY --from=frontend . .
+# Frontend CI とは別のワークフローのため、テストに失敗した画面がデプロイされないようここでも実行する
+RUN npm test
+RUN npm run build
+
 FROM base AS production
 COPY . .
+COPY --from=frontend-build /app/dist /srv/frontend
+ENV FRONTEND_DIRECTORY=/srv/frontend
 # デプロイ時にコミット SHA を渡し、/health の version で稼働中のバージョンを確認できるようにする
 ARG APP_VERSION=unknown
 ENV APP_VERSION=$APP_VERSION

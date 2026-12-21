@@ -40,6 +40,8 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: backend
+          build-contexts: |
+            frontend=frontend
           target: production
           push: true
           tags: ${{ env.IMAGE }}:${{ env.HEAD_SHA }}

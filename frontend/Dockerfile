@@ -12,6 +12,4 @@ FROM deps AS test
 COPY . .
 RUN npm run lint && npm test && npm run build
 
-FROM nginx:alpine AS production
-COPY --from=test /app/dist /usr/share/nginx/html
-EXPOSE 80
+# 本番の画面は backend/Dockerfile の production ステージでビルドし、APIと同じイメージから配信する
