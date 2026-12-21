@@ -32,6 +32,9 @@ from app.use_cases.answer_brief_question import BriefQuestionAnswerer
 from app.use_cases.list_summarized_articles import SummarizedArticleLister
 from app.use_cases.read_summarized_day import SummarizedDayReader
 
+# 画面（/）と同じURLから配信するため、APIはこの下に置く。/health はデプロイ後の確認で使うため対象外
+API_PREFIX = "/api"
+
 
 @asynccontextmanager
 async def configure_logging_on_startup(_app: FastAPI) -> AsyncGenerator[None, None]:
@@ -77,9 +80,9 @@ def create_app(
     app.add_middleware(AccessControlMiddleware, access_policy=access_policy)
     register_error_handlers(app)
     app.include_router(build_health_router(app_version))
-    app.include_router(build_articles_router(provide_day_reader))
+    app.include_router(build_articles_router(provide_day_reader), prefix=API_PREFIX)
     if provide_answerer is not None:
-        app.include_router(build_brief_chat_router(provide_answerer))
+        app.include_router(build_brief_chat_router(provide_answerer), prefix=API_PREFIX)
     return app
 
 

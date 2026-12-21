@@ -11,7 +11,7 @@ import { readPreferredLanguage } from "./interface_adapters/i18n/language_prefer
 import { createAskBriefQuestion } from "./use_cases/ask_brief_question";
 import { createLoadDailyBrief } from "./use_cases/daily_brief";
 
-// API へは Vite の proxy（vite.config.ts）を通す。本番の公開（CORS）のときに環境変数へ移す
+// 本番では画面と同じURLから配信される。ローカルでは Vite の proxy（vite.config.ts）が転送する
 const API_BASE_URL = "/api";
 
 const rootElement = document.getElementById("root");
