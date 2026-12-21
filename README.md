@@ -31,13 +31,12 @@ docker compose up             # db・backend・frontend をまとめて起動
 |---|---|
 | 画面（フロントエンド） | http://localhost:5173 |
 | API の死活確認 | http://localhost:8000/health |
-| API の一覧（例） | http://localhost:8000/articles?date=2026-10-28 |
+| API の一覧（例） | http://localhost:8000/api/articles?date=2026-10-28 |
 
 画面経由の API（`/api`）は、次の URL で確かめます（起動の直後は 502 になることがあるので、数秒待って開き直す）。
 
 | URL | 期待する表示 |
 |---|---|
-| http://localhost:5173/api/health | `{"status":"ok",...}` |
 | http://localhost:5173/api/articles?date=2026-10-28 | 記事の JSON |
 
 ### パッケージを追加・更新したら（イメージの作り直し）
@@ -87,8 +86,8 @@ VS Code の Remote-SSH で接続している場合は、「ポート」タブで
 拒否の動きを確かめるときは、`.env` に `ALLOWED_EMAILS=test@example.com` を足して起動し直し、ログインの代わりにヘッダーを付けて呼びます。
 
 ```bash
-curl -i http://localhost:8000/articles                                                      # 403
-curl -i -H "X-MS-CLIENT-PRINCIPAL-NAME: test@example.com" http://localhost:8000/articles   # 200
+curl -i http://localhost:8000/api/articles                                                      # 403
+curl -i -H "X-MS-CLIENT-PRINCIPAL-NAME: test@example.com" http://localhost:8000/api/articles   # 200
 ```
 
 ### スマホでの表示の確認

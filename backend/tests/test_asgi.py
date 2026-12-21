@@ -35,7 +35,7 @@ def test_articles_endpoint_uses_injected_day_reader() -> None:
     day_reader = create_autospec(SummarizedDayReader, instance=True)
     day_reader.read.return_value = SummarizedDay(date(2026, 11, 18), (), None)
 
-    response = make_client(day_reader).get("/articles", params={"date": "2026-11-18"})
+    response = make_client(day_reader).get("/api/articles", params={"date": "2026-11-18"})
 
     assert response.status_code == 200
     assert response.json() == {"date": "2026-11-18", "overview": None, "articles": []}
@@ -45,7 +45,7 @@ def test_articles_endpoint_uses_injected_day_reader() -> None:
 def test_request_not_permitted_by_policy_is_rejected() -> None:
     day_reader = create_autospec(SummarizedDayReader, instance=True)
 
-    response = make_client(day_reader, AllowedEmailsPolicy([])).get("/articles")
+    response = make_client(day_reader, AllowedEmailsPolicy([])).get("/api/articles")
 
     assert response.status_code == 403
     day_reader.read.assert_not_called()
@@ -55,7 +55,7 @@ def test_storage_error_is_converted_to_500_by_registered_handler() -> None:
     day_reader = create_autospec(SummarizedDayReader, instance=True)
     day_reader.read.side_effect = ArticleStorageError("DBに接続できません")
 
-    response = make_client(day_reader).get("/articles", params={"date": "2026-11-18"})
+    response = make_client(day_reader).get("/api/articles", params={"date": "2026-11-18"})
 
     assert response.status_code == 500
     assert response.json() == {"detail": "サーバー内部でエラーが発生しました"}
@@ -86,7 +86,7 @@ def test_chat_endpoint_uses_injected_answerer() -> None:
         asgi.provide_summarized_day_reader,
         provide_answerer,
     )
-    response = TestClient(app).post("/briefs/2026-12-18/chat", json={"question": "要点は？"})
+    response = TestClient(app).post("/api/briefs/2026-12-18/chat", json={"question": "要点は？"})
 
     assert response.status_code == 200
     assert "契約です。" in response.text
@@ -95,7 +95,7 @@ def test_chat_endpoint_uses_injected_answerer() -> None:
 def test_chat_endpoint_does_not_exist_without_answerer() -> None:
     client = make_client(create_autospec(SummarizedDayReader, instance=True))
 
-    response = client.post("/briefs/2026-12-18/chat", json={"question": "要点は？"})
+    response = client.post("/api/briefs/2026-12-18/chat", json={"question": "要点は？"})
 
     assert response.status_code == 404
 

@@ -12,9 +12,6 @@ export default defineConfig({
 		proxy: {
 			"/api": {
 				target: apiProxyTarget,
-				// 本番（Azure Container Apps）は Host ヘッダーで振り分けるため、転送先のホスト名に書き換える
-				changeOrigin: true,
-				rewrite: (path) => path.replace(/^\/api/, ""),
 			},
 		},
 	},
