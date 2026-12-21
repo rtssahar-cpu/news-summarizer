@@ -88,3 +88,16 @@ AIと翻訳ツールの質を比べるため、Azure Translatorを使えるよ�
    - ✅ `terraform apply`（2026-12-20にユーザーが実行。apply後の `plan` は差分0件）。dev-vmのキーのファイル（`translator.env`）も削除した
    - 削除したリソースは48時間は論理的な削除の状態で残り、その後に自動で完全に削除される。すぐに完全削除（purge）するには
      サブスクリプションの権限が必要で、dev-vmのマネージドIDでは行えないため、`providers.tf` でpurgeしない設定にした
+
+## 進捗（限定公開。`docs/PROJECT_PLAN.md` のE-4・E-6）
+
+方針と全体の順番は `docs/PROJECT_PLAN.md` の「限定公開の方針」参照（2026-12-21にユーザーと合意）。
+
+1. ⬜ Container Appの組み込みの認証機能を有効にする（E-4）
+   - 未ログインはGoogleのログイン画面へ転送する。`/health` だけは対象から外す（`excludedPaths`。外さないと、デプロイ後の確認が失敗する）
+   - Googleのクライアントシークレットと許可するメールアドレスの一覧は、sensitiveな変数にして `terraform.env` から渡す
+     （`create-terraform-env.sh` も対応させる）。**一覧は認証機能と同じapplyで設定し、先に設定しない**（理由はE-1参照）
+   - `azurerm_container_app` には認証の設定項目がない（2026-12-21に公式文書で確認）。`azurerm` に別のリソースがあるかを確認し、
+     なければ `azapi` で書く。`azapi` は新しいproviderのため、追加の前にユーザーに確認する
+   - 構成図の該当する破線を実線に変える
+2. ⬜ Container Appに `ANTHROPIC_API_KEY` を渡す（E-6。Jobと同じ変数 `anthropic_api_key` を使う）
