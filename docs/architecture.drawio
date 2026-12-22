@@ -23,7 +23,7 @@
         </mxCell>
 
         <!-- Azure 内のリソース -->
-        <mxCell id="app" value="&lt;b&gt;Container App&lt;/b&gt;&lt;br&gt;news-summarizer-backend&lt;br&gt;FastAPI・外部 ingress（HTTPS）・0〜1 レプリカ" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#0078D4;" vertex="1" parent="1">
+        <mxCell id="app" value="&lt;b&gt;Container App&lt;/b&gt;&lt;br&gt;news-summarizer-backend&lt;br&gt;FastAPI・外部 ingress（HTTPS）・0〜1 レプリカ&lt;br&gt;組み込みの認証機能でログイン必須" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#0078D4;" vertex="1" parent="1">
           <mxGeometry x="360" y="250" width="260" height="70" as="geometry" />
         </mxCell>
         <mxCell id="job" value="&lt;b&gt;Container Apps Job&lt;/b&gt;（日次処理）&lt;br&gt;毎朝 6:00 JST" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0078D4;" vertex="1" parent="1">
@@ -43,7 +43,7 @@
         <mxCell id="user" value="利用者（ブラウザ）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#333333;" vertex="1" parent="1">
           <mxGeometry x="40" y="115" width="180" height="55" as="geometry" />
         </mxCell>
-        <mxCell id="google" value="Microsoft Entra ID（ログイン）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#333333;dashed=1;" vertex="1" parent="1">
+        <mxCell id="google" value="Microsoft Entra ID（ログイン）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#333333;" vertex="1" parent="1">
           <mxGeometry x="40" y="320" width="180" height="50" as="geometry" />
         </mxCell>
         <mxCell id="gha" value="GitHub Actions（CI/CD）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#24292F;" vertex="1" parent="1">
@@ -66,14 +66,14 @@
         </mxCell>
 
         <!-- 通信 -->
-        <mxCell id="e-user-app" value="HTTPS（画面・API）" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;endArrow=block;" edge="1" parent="1" source="user" target="app">
+        <mxCell id="e-user-app" value="HTTPS（画面・API）" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;" edge="1" parent="1" source="user" target="app">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="130" y="285" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e-app-google" value="HTTPS（ログインの確認）" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;endArrow=block;exitX=0;exitY=0.9;entryX=1;entryY=0.5;" edge="1" parent="1" source="app" target="google">
+        <mxCell id="e-app-google" value="HTTPS（ログインの確認）" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;exitX=0;exitY=0.9;entryX=1;entryY=0.5;" edge="1" parent="1" source="app" target="google">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="290" y="313" />
