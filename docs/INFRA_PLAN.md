@@ -23,7 +23,7 @@ news-summarizerのAzureリソースをTerraformで管理するためのルール
   `TF_VAR_*` の環境変数で渡す（2026-11-08にユーザーと合意）
   - 値はdev-vmのリポジトリ外のファイル `~/.config/news-summarizer/terraform.env`（権限600）に置き、`plan`・`apply` の前に
     `source` で読み込む。作成は `infra/scripts/create-terraform-env.sh`（`database_url` は既存のAppのシークレットから取得し、
-    `anthropic_api_key` は入力させる。値は画面に表示しない）
+    それ以外は入力させる。値は画面に表示しない）
   - Container Appsのシークレットは App・Job ごとに登録する必要がある（共有できない）が、コード上は同じ変数を参照する
   - `plan`・`apply` で変数の値の入力を求められた場合は、`source` が効いていない（Terraformは値のない変数を対話形式で
     聞いてくる）。手入力すると打ち間違いでシークレットが書き換わるおそれがあるため、Ctrl+Cで中断して `source` し直す
@@ -93,13 +93,66 @@ AIと翻訳ツールの質を比べるため、Azure Translatorを使えるよ�
 
 方針と全体の順番は `docs/PROJECT_PLAN.md` の「限定公開の方針」参照（2026-12-21にユーザーと合意）。
 
-1. ⬜ Container Appの組み込みの認証機能を有効にする（E-4）
-   - IDプロバイダーはMicrosoft Entra ID。発行者（issuer）は自分のテナントのURLに固定し、他のテナントのログインを受け付けない
-   - 未ログインはEntra IDのログイン画面へ転送する。`/health` だけは対象から外す（`excludedPaths`。外さないと、デプロイ後の確認が失敗する）
-   - E-3で登録したアプリのクライアントシークレットと許可するメールアドレスの一覧は、sensitiveな変数にして `terraform.env` から渡す
-     （`create-terraform-env.sh` も対応させる）。**一覧は認証機能と同じapplyで設定し、先に設定しない**（理由はE-1参照）
-   - 一覧はContainer Appの環境変数 `ALLOWED_EMAILS`（カンマ区切り）で渡す。`ACCESS_CONTROL` は設定しない（ローカル専用）
-   - `azurerm_container_app` には認証の設定項目がない（2026-12-21に公式文書で確認）。`azurerm` に別のリソースがあるかを確認し、
-     なければ `azapi` で書く。`azapi` は新しいproviderのため、追加の前にユーザーに確認する
-   - 構成図の該当する破線を実線に変える
+1. 🔄 Container Appの組み込みの認証機能を有効にする（E-4）
+   - ✅ コード（2026-12-22。`auth.tf`。`plan` は認証の設定の追加1件とAppの変更1件で、削除なし）
+     - IDプロバイダーはMicrosoft Entra ID。発行者（issuer）は自分のテナントのURLに固定し、他のテナントのログインを受け付けない
+     - 未ログインはEntra IDのログイン画面へ転送する。`/health` だけは対象から外す（`excludedPaths`。外さないと、デプロイ後の確認が失敗する）
+     - `azurerm` には認証のリソースがないため、`azapi` で書く（2026-12-22にユーザーと合意）。`azurerm` でARMテンプレートを流し込む案は、
+       Portalで認証を無効にされても `plan` で気づきにくいため採らなかった。`azapi` は `azurerm` にないものだけに使う
+     - アプリのクライアントIDとテナントIDは、ログイン画面のURLにも出る値のため、コードに直接書く（2026-12-22にユーザーと合意）
+     - 許可するメールアドレスの一覧は、Appのシークレット `allowed-emails` に入れ、環境変数 `ALLOWED_EMAILS` から参照する。
+       **環境変数に直接書かない**（`deploy-backend.yml` の `az containerapp update` が環境変数の値を出力し、公開リポジトリの
+       Actionsのログに載るため。シークレットは名前しか出ない）。`ACCESS_CONTROL` は設定しない（ローカル専用）
+   - ⬜ `terraform apply`（ユーザーが実行）。下記の「初回の適用」の順番で行う
 2. ⬜ Container Appに `ANTHROPIC_API_KEY` を渡す（E-6。Jobと同じ変数 `anthropic_api_key` を使う）
+
+### 初回の適用
+
+Appの更新（一覧の設定）は認証機能の作成より先に行われるため、1回で適用すると、その間だけヘッダーを偽って入れる。
+そこで、一覧を空（`,` だけ。全員を拒否する）にして認証機能を先に有効にし、確認してから一覧を設定する。
+
+1. `~/.config/news-summarizer/terraform.env` に `export TF_VAR_allowed_emails='<カンマ区切りの一覧>'` を足す
+2. 一覧を空にして適用する（追加1件・変更1件・削除0件を確認してから `yes`）
+
+   ```bash
+   cd infra && source ~/.config/news-summarizer/terraform.env && export ARM_USE_MSI=true
+   TF_VAR_allowed_emails=, terraform apply
+   ```
+
+3. 認証機能が効いていることを確認する。`/` と `/api/articles` は、ヘッダーを偽ってもログイン画面への転送（302）か401になり、`/health` は200になる。
+   **403や200なら認証機能が効いていないため、次へ進まない**（403はアプリまで届いている）
+
+   ```bash
+   url=https://news-summarizer-backend.politebush-b6833320.japaneast.azurecontainerapps.io
+   for path in / /api/articles /health; do
+     curl -s -o /dev/null -w "$path %{http_code}\n" -H 'X-MS-CLIENT-PRINCIPAL-NAME: test@example.com' "$url$path"
+   done
+   ```
+
+4. 本来の一覧で `terraform apply` し（Appの変更1件だけ）、下記のコマンドで再起動する
+
+## 限定公開の運用
+
+**シークレットの値だけを変えても、動いているアプリには反映されない。** 一覧やクライアントシークレットを変えたら、
+`terraform apply` の後に必ず再起動する（人を外したときは、再起動するまでその人が使えてしまう）。
+
+```bash
+az containerapp revision restart -g news-summarizer-rg -n news-summarizer-backend \
+  --revision "$(az containerapp show -g news-summarizer-rg -n news-summarizer-backend --query properties.latestRevisionName -o tsv)"
+```
+
+### 使う人の追加・削除
+
+1. Entra IDの管理画面の「ユーザー」で、メールアドレスを外部ユーザー（ゲスト）として招待する
+2. 「エンタープライズ アプリケーション」でこのアプリを開き、「ユーザーとグループ」でその人を割り当てる
+3. `terraform.env` の `TF_VAR_allowed_emails` にメールアドレスを足し、`source` し直して `terraform apply` し、再起動する
+
+外すときは、割り当てと一覧の両方から消し、同じように適用・再起動する。
+
+### クライアントシークレットの更新
+
+有効期限が切れると、全員がログインできなくなる。期限は、Entra IDの「アプリの登録」の「証明書とシークレット」で確認できる。
+
+1. 同じ画面で新しいシークレットを作る（古いものはまだ消さない）
+2. `terraform.env` の `TF_VAR_entra_client_secret` を新しい「値」に書き換え、`source` し直して `terraform apply` し、再起動する
+3. ログインできることを確認してから、古いシークレットを削除する
