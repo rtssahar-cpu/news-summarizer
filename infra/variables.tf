@@ -12,3 +12,25 @@ variable "anthropic_api_key" {
   type        = string
   sensitive   = true
 }
+
+variable "entra_client_secret" {
+  description = "ログイン用に Entra ID へ登録したアプリのクライアントシークレット"
+  type        = string
+  sensitive   = true
+
+  validation {
+    condition     = trimspace(var.entra_client_secret) != ""
+    error_message = "entra_client_secret が空です。"
+  }
+}
+
+variable "allowed_emails" {
+  description = "アプリを使ってよい人のメールアドレス（カンマ区切り。App の ALLOWED_EMAILS）"
+  type        = string
+  sensitive   = true
+
+  validation {
+    condition     = trimspace(var.allowed_emails) != ""
+    error_message = "allowed_emails が空です。"
+  }
+}

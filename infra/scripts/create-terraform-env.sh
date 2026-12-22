@@ -28,10 +28,26 @@ if [ -z "$anthropic_api_key" ]; then
   exit 1
 fi
 
+read -rsp "Entra ID のアプリのクライアントシークレットを入力してください（画面には表示されません）: " entra_client_secret
+echo
+if [ -z "$entra_client_secret" ]; then
+  echo "クライアントシークレットが空のため、ファイルを作成せずに終了します" >&2
+  exit 1
+fi
+
+read -rsp "許可するメールアドレスをカンマ区切りで入力してください（画面には表示されません）: " allowed_emails
+echo
+if [ -z "$allowed_emails" ]; then
+  echo "許可するメールアドレスが空のため、ファイルを作成せずに終了します" >&2
+  exit 1
+fi
+
 mkdir -p "$(dirname "$env_file")"
 {
   printf 'export TF_VAR_database_url=%q\n' "$database_url"
   printf 'export TF_VAR_anthropic_api_key=%q\n' "$anthropic_api_key"
+  printf 'export TF_VAR_entra_client_secret=%q\n' "$entra_client_secret"
+  printf 'export TF_VAR_allowed_emails=%q\n' "$allowed_emails"
 } > "$env_file"
 
 echo "作成しました: $env_file"

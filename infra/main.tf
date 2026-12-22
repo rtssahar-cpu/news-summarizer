@@ -40,6 +40,17 @@ resource "azurerm_container_app" "backend" {
     value = var.database_url
   }
 
+  secret {
+    name  = "entra-client-secret"
+    value = var.entra_client_secret
+  }
+
+  # 環境変数に直接書くと、deploy-backend.yml の az の出力から公開の Actions のログに載るため、シークレットにする
+  secret {
+    name  = "allowed-emails"
+    value = var.allowed_emails
+  }
+
   ingress {
     external_enabled = true
     target_port      = 8000
@@ -64,6 +75,11 @@ resource "azurerm_container_app" "backend" {
       env {
         name        = "DATABASE_URL"
         secret_name = "database-url"
+      }
+
+      env {
+        name        = "ALLOWED_EMAILS"
+        secret_name = "allowed-emails"
       }
     }
   }
