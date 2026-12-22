@@ -6,6 +6,11 @@ terraform {
       source  = "hashicorp/azurerm"
       version = "~> 5.12"
     }
+    # azurerm に設定項目がないもの（Container App の認証機能）だけに使う
+    azapi = {
+      source  = "Azure/azapi"
+      version = "~> 2.14"
+    }
   }
 
   # state はシークレットの値を平文で含むため Azure Storage に置く（ストレージアカウントは手動で作成済み）
