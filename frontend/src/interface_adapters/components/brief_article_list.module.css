@@ -1,7 +1,6 @@
 .message {
-	padding-block: 2rem;
-	color: var(--brief-text-muted);
-	text-align: center;
+	padding-block: 1rem;
+	color: #555555;
 }
 
 .uncategorized {
@@ -9,13 +8,6 @@
 }
 
 .uncategorizedSummary {
-	margin-block-end: 1rem;
-	padding: 0.5rem 0.25rem;
-	color: var(--brief-text-muted);
-	font-weight: 600;
 	cursor: pointer;
-}
-
-.uncategorizedSummary:hover {
-	color: var(--brief-text);
+	font-weight: bold;
 }

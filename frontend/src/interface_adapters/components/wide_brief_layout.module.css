@@ -10,7 +10,7 @@
 	display: flex;
 	justify-content: flex-end;
 	padding: 0.5rem 1rem;
-	border-block-end: 1px solid var(--brief-border);
+	border-block-end: 1px solid #d0d0d0;
 }
 
 /* 高さはライブラリが 100% にするため、ボタンの分だけ縮める */
@@ -31,17 +31,14 @@
 	flex-grow: 1 !important;
 }
 
-/* つかめる幅は残し、見た目は中央の細い線だけにする */
 .separator {
 	inline-size: 0.375rem;
-	background:
-		linear-gradient(var(--brief-border-strong), var(--brief-border-strong))
-		center / 1px 100% no-repeat var(--brief-background);
+	background-color: #d0d0d0;
 }
 
 .separator:hover,
 .separator:focus-visible {
-	background-color: var(--brief-border-strong);
+	background-color: #5b7fb5;
 }
 
 /* 会話だけをスクロールさせるため、列の高さに揃える（余白は対話欄が付ける） */
