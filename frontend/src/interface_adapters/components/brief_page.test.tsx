@@ -209,6 +209,28 @@ describe("BriefPage", () => {
 		).toBeNull();
 	});
 
+	test("記事が0件の日から日付を移動しても、読み込み中に対話欄の列を出さない", async () => {
+		renderPage("/");
+		await screen.findByText("この日の記事はありません");
+
+		fireEvent.click(screen.getByRole("button", { name: "前日" }));
+
+		expect(screen.getByText("読み込み中…")).toBeDefined();
+		expect(screen.queryByRole("separator")).toBeNull();
+		expect(await screen.findByText("この日の記事はありません")).toBeDefined();
+	});
+
+	test("記事がある日から日付を移動したら、読み込み中も対話欄の列を残す", async () => {
+		renderPage("/", [ARTICLE]);
+		await screen.findByRole("textbox");
+
+		fireEvent.click(screen.getByRole("button", { name: "前日" }));
+
+		expect(screen.getByText("読み込み中…")).toBeDefined();
+		expect(screen.getByRole("separator")).toBeDefined();
+		expect(await screen.findByRole("textbox")).toBeDefined();
+	});
+
 	test("PCの幅で質問した会話は、スマホの幅に変わっても残る", async () => {
 		const { narrow } = stubWideScreen();
 		renderPage("/", [ARTICLE]);
