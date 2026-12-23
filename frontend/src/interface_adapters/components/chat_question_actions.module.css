@@ -1,0 +1,46 @@
+/* 「停止」が出ても「送信」の位置が動かないよう、行末側に揃える */
+.actions {
+	display: flex;
+	flex-shrink: 0;
+	gap: 0.5rem;
+}
+
+.actions button {
+	display: grid;
+	place-items: center;
+	inline-size: 2.25rem;
+	block-size: 2.25rem;
+	padding: 0;
+	border: 1px solid transparent;
+	border-radius: 50%;
+	cursor: pointer;
+}
+
+.actions button:focus-visible {
+	outline: 2px solid var(--chat-accent);
+	outline-offset: 2px;
+}
+
+.actions .send {
+	background-color: var(--chat-accent);
+	color: #ffffff;
+}
+
+.actions .send:hover {
+	background-color: var(--chat-accent-hover);
+}
+
+.actions .send:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+
+.actions .stop {
+	border-color: var(--chat-border);
+	background-color: var(--chat-surface);
+	color: var(--chat-text);
+}
+
+.actions .stop:hover {
+	background-color: var(--chat-bubble);
+}

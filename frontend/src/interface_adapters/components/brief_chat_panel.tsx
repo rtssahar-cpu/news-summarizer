@@ -22,30 +22,38 @@ export const BriefChatPanel = ({ chat, date }: BriefChatPanelProps) => {
 	const headingId = useId();
 	const { turns, ask, stop, retry } = chat;
 	const lastIndex = turns.length - 1;
+	const isEmpty = turns.length === 0;
 
 	return (
-		<section aria-labelledby={headingId}>
+		<section
+			aria-labelledby={headingId}
+			className={isEmpty ? `${styles.panel} ${styles.empty}` : styles.panel}
+		>
 			<h2 id={headingId} className={styles.heading}>
 				{t("chat.heading")}
 			</h2>
-			{turns.length > 0 && (
-				<ol className={styles.turns}>
-					{turns.map((turn, index) => (
-						<ChatTurnItem
-							// biome-ignore lint/suspicious/noArrayIndexKey: 会話は末尾に足すだけで、並べ替えも削除もしないため
-							key={index}
-							turn={turn}
-							onRetry={index === lastIndex ? retry : undefined}
-						/>
-					))}
-				</ol>
+			{!isEmpty && (
+				<div className={styles.scroll}>
+					<ol className={styles.turns}>
+						{turns.map((turn, index) => (
+							<ChatTurnItem
+								// biome-ignore lint/suspicious/noArrayIndexKey: 会話は末尾に足すだけで、並べ替えも削除もしないため
+								key={index}
+								turn={turn}
+								onRetry={index === lastIndex ? retry : undefined}
+							/>
+						))}
+					</ol>
+				</div>
 			)}
-			<ChatQuestionForm
-				key={formatCalendarDate(date)}
-				isAnswering={turns.at(-1)?.progress.status === "answering"}
-				onSubmit={ask}
-				onStop={stop}
-			/>
+			<div className={styles.composer}>
+				<ChatQuestionForm
+					key={formatCalendarDate(date)}
+					isAnswering={turns.at(-1)?.progress.status === "answering"}
+					onSubmit={ask}
+					onStop={stop}
+				/>
+			</div>
 		</section>
 	);
 };

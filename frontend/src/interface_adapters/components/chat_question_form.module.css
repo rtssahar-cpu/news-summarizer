@@ -4,25 +4,55 @@
 	gap: 0.5rem;
 }
 
-/* 文字が16px未満だと、iPhoneでは入力を始めたときに画面が拡大される */
+/* 入力欄・選択欄・ボタンを1つの枠に入れて見せる */
+.box {
+	padding: 0.75rem;
+	border: 1px solid var(--chat-border);
+	border-radius: 1.25rem;
+	background-color: var(--chat-surface);
+	box-shadow: 0 2px 12px rgb(0 0 0 / 5%);
+}
+
+/* 入力中の印は、入力欄の輪郭の代わりに枠の色で出す */
+.box:has(.input:focus) {
+	border-color: var(--chat-border-strong);
+	box-shadow: 0 2px 16px rgb(0 0 0 / 10%);
+}
+
+/* 文の量に合わせて高さを伸ばす（field-sizing に対応していないブラウザでは rows の高さのまま）。
+   文字が16px未満だと、iPhoneでは入力を始めたときに画面が拡大される */
 .input {
+	display: block;
 	box-sizing: border-box;
+	field-sizing: content;
 	inline-size: 100%;
-	padding: 0.5rem;
+	min-block-size: 3.5rem;
+	max-block-size: 30dvh;
+	padding: 0.25rem;
+	border: none;
+	outline: none;
+	background: none;
+	color: inherit;
 	font: inherit;
 	font-size: 1rem;
-	resize: vertical;
+	line-height: 1.5;
+	resize: none;
+}
+
+.input::placeholder {
+	color: var(--chat-text-muted);
 }
 
 .error {
 	margin: 0;
-	color: #b00020;
+	color: var(--chat-error);
 	font-size: 0.85rem;
 }
 
-/* 「停止」が出ても「送信」の位置が動かないよう、行末側に揃える */
-.actions {
+.footer {
 	display: flex;
-	justify-content: flex-end;
+	align-items: flex-end;
+	justify-content: space-between;
 	gap: 0.5rem;
+	margin-block-start: 0.5rem;
 }
