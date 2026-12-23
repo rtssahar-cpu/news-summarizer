@@ -1,4 +1,5 @@
-/* 記事の代わりに出す案内（読み込み中・エラー・不正な日付）。中のボタンの見た目は変えない */
+/* 記事の代わりに出す案内（読み込み中・エラー・不正な日付）。ログインの案内は対話欄でも使うため、
+   ボタンの見た目はここで付ける */
 .status {
 	margin: 0;
 	padding-block: 3rem;
@@ -10,4 +11,26 @@
 .status a {
 	color: var(--brief-link);
 	text-underline-offset: 0.2em;
+}
+
+.status button {
+	min-block-size: 2.25rem;
+	padding-inline: 1.25rem;
+	border: none;
+	border-radius: 999px;
+	background-color: var(--brief-primary);
+	color: #ffffff;
+	font: inherit;
+	font-size: 0.875rem;
+	font-weight: 500;
+	cursor: pointer;
+}
+
+.status button:hover {
+	background-color: var(--brief-primary-hover);
+}
+
+.status button:focus-visible {
+	outline: 2px solid var(--brief-primary);
+	outline-offset: 2px;
 }

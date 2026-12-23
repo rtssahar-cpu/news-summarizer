@@ -1,0 +1,48 @@
+/* ブリーフ側の丸いボタン。主な操作は filled、それ以外は outlined を使う */
+.button {
+	flex-shrink: 0;
+	box-sizing: border-box;
+	min-block-size: 2.25rem;
+	padding-block: 0.25rem;
+	padding-inline: 1rem;
+	border: 1px solid transparent;
+	border-radius: 999px;
+	font: inherit;
+	font-size: 0.875rem;
+	font-weight: 500;
+	line-height: 1.4;
+	cursor: pointer;
+}
+
+.button:focus-visible {
+	outline: 2px solid var(--brief-primary);
+	outline-offset: 2px;
+}
+
+.filled {
+	composes: button;
+	background-color: var(--brief-primary);
+	color: #ffffff;
+}
+
+.filled:hover {
+	background-color: var(--brief-primary-hover);
+}
+
+.outlined {
+	composes: button;
+	border-color: var(--brief-outline);
+	background-color: var(--brief-surface);
+	color: var(--brief-text-body);
+}
+
+.outlined:hover {
+	background-color: var(--brief-label);
+}
+
+.outlined:disabled {
+	background-color: transparent;
+	color: var(--brief-text-muted);
+	opacity: 0.5;
+	cursor: default;
+}
