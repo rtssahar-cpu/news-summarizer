@@ -1,0 +1,27 @@
+/* 「AIに質問」のボタン。開く先の対話欄と同じ配色にする */
+.shape {
+	composes: button from "./pill_button.module.css";
+}
+
+.palette {
+	composes: theme from "./chat_theme.module.css";
+}
+
+.ask {
+	composes: shape palette;
+}
+
+/* composes の元の指定は、ビルドでの並び順によって後に来ることがあるため、button を付けて優先させる */
+button.ask {
+	border-radius: 0.75rem;
+	background-color: var(--chat-accent);
+	color: #ffffff;
+}
+
+button.ask:hover {
+	background-color: var(--chat-accent-hover);
+}
+
+button.ask:focus-visible {
+	outline-color: var(--chat-accent);
+}
