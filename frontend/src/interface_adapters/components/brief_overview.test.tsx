@@ -68,7 +68,7 @@ describe("BriefOverview", () => {
 		expect(screen.getByText("結論。")).toBeDefined();
 		expect(screen.getByText("詳細。")).toBeDefined();
 		const headings = screen.getAllByRole("heading").map((h) => h.textContent);
-		expect(headings).toEqual(["要点", "見出し", "記事1", "記事2"]);
+		expect(headings).toEqual(["要点", "見出し", "記事", "記事1", "記事2"]);
 	});
 
 	test.each([
@@ -124,7 +124,7 @@ describe("BriefOverview", () => {
 		renderBrief({ ...OVERVIEW, items: [] });
 
 		expect(screen.getByText("結論。")).toBeDefined();
-		expect(screen.queryByRole("heading", { level: 3 })).toBeNull();
+		expect(screen.queryByRole("heading", { name: "見出し" })).toBeNull();
 	});
 
 	test("要点がない日は、要点の欄を出さず、記事の一覧だけを表示する", () => {

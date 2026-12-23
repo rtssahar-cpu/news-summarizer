@@ -7,6 +7,7 @@ export const en: Dictionary = {
 		pageTitle: "Defense Brief",
 		previousDay: "Previous day",
 		nextDay: "Next day",
+		articles: "Articles",
 		noArticles: "No articles for this day",
 		noCategorizedArticles: "No articles match any category",
 		uncategorized: "Other ({{count}})",

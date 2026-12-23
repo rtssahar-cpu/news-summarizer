@@ -8,12 +8,15 @@ type BriefArticleListProps = {
 	readonly brief: DailyBrief;
 };
 
-const ArticleCards = ({
-	articles,
-}: {
+type ArticleCardsProps = {
 	readonly articles: readonly SummarizedArticle[];
-}) => (
+	/** カードの先頭に出す見出し。折りたたみの中では、折りたたみの名前が見出しになるため付けない */
+	readonly heading?: string;
+};
+
+const ArticleCards = ({ articles, heading }: ArticleCardsProps) => (
 	<div className={styles.articles}>
+		{heading !== undefined && <h2 className={styles.heading}>{heading}</h2>}
 		{articles.map((article) => (
 			<ArticleCard key={article.articleId} article={article} />
 		))}
@@ -34,7 +37,10 @@ export const BriefArticleList = ({ brief }: BriefArticleListProps) => {
 	return (
 		<>
 			{categorizedArticles.length > 0 ? (
-				<ArticleCards articles={categorizedArticles} />
+				<ArticleCards
+					articles={categorizedArticles}
+					heading={t("brief.articles")}
+				/>
 			) : (
 				<p className={styles.message}>{t("brief.noCategorizedArticles")}</p>
 			)}

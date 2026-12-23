@@ -7,6 +7,7 @@ export const he: Dictionary = {
 		pageTitle: "תדריך ביטחוני",
 		previousDay: "היום הקודם",
 		nextDay: "היום הבא",
+		articles: "כתבות",
 		noArticles: "אין כתבות ליום זה",
 		noCategorizedArticles: "אין כתבות המתאימות לאף קטגוריה",
 		uncategorized: "אחר ({{count}})",

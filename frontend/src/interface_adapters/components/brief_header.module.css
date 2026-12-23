@@ -1,18 +1,18 @@
-/* 左右は論理プロパティで書く（dir="rtl" のヘブライ語では、前日・翌日のボタンが左右入れ替わる） */
+/* 見出しを行頭に、前日・翌日のボタンを行末に並べる（左右は dir="rtl" のヘブライ語で入れ替わる） */
 .header {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-	gap: 1rem;
-	padding-block: 1.25rem;
+	gap: 0.5rem;
+	padding-block: 1.5rem 1rem;
 }
 
 /* 折り返すときは、語の途中ではなく日付と「防衛ブリーフ」の間で折り返す */
 .heading {
+	flex: 1;
+	order: -1;
 	margin: 0;
-	font-size: clamp(1.375rem, 5vw, 1.75rem);
+	font-size: clamp(1.375rem, 7vw, 1.75rem);
 	font-weight: 400;
-	line-height: 1.35;
-	text-align: center;
+	line-height: 1.25;
 	word-break: keep-all;
 }
