@@ -56,14 +56,18 @@ describe("WideBriefLayout", () => {
 	test("読み込み中（対話欄が null）は、列の場所と開閉のボタンを残す", () => {
 		renderLayout(null, true);
 		expect(screen.getByRole("separator")).toBeDefined();
-		expect(screen.getByRole("button")).toBeDefined();
+		expect(
+			screen.getByRole("button", { name: "対話欄を閉じる" }),
+		).toBeDefined();
 	});
 
 	test("質問できない日は、対話欄も開閉のボタンも出さない", () => {
 		renderLayout(<textarea />, false);
 		expect(screen.getByText("ブリーフ")).toBeDefined();
 		expect(isChatVisible()).toBe(false);
-		expect(screen.queryByRole("button")).toBeNull();
+		expect(
+			screen.queryByRole("button", { name: /対話欄|AIに質問/ }),
+		).toBeNull();
 		expect(screen.queryByRole("separator")).toBeNull();
 	});
 });

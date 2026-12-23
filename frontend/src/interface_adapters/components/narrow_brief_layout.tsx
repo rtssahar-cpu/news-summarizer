@@ -1,5 +1,6 @@
 import { type ReactNode, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { AppBar } from "./app_bar";
 import styles from "./narrow_brief_layout.module.css";
 
 type NarrowBriefLayoutProps = {
@@ -19,6 +20,7 @@ export const NarrowBriefLayout = ({ brief, chat }: NarrowBriefLayoutProps) => {
 
 	return (
 		<>
+			<AppBar />
 			{brief}
 			{chat !== null && (
 				<>
