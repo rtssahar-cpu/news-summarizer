@@ -8,6 +8,7 @@ import {
 } from "react-resizable-panels";
 import { safeLocalStorage } from "../hooks/safe_local_storage";
 import { useIsChatPanelOpen } from "../hooks/use_is_chat_panel_open";
+import { AppBar } from "./app_bar";
 import styles from "./wide_brief_layout.module.css";
 
 type WideBriefLayoutProps = {
@@ -39,8 +40,8 @@ export const WideBriefLayout = ({
 
 	return (
 		<div className={styles.layout}>
-			{hasChatColumn && (
-				<div className={styles.toolbar}>
+			<AppBar>
+				{hasChatColumn && (
 					<button
 						type="button"
 						aria-expanded={isOpen}
@@ -49,8 +50,8 @@ export const WideBriefLayout = ({
 					>
 						{t(isOpen ? "chat.close" : "chat.open")}
 					</button>
-				</div>
-			)}
+				)}
+			</AppBar>
 			<Group
 				className={styles.columns}
 				defaultLayout={savedWidths.defaultLayout}

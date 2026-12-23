@@ -11,12 +11,12 @@ import { type DailyBriefState, useDailyBrief } from "../hooks/use_daily_brief";
 import { useDocumentLanguage } from "../hooks/use_document_language";
 import { useHasChatColumn } from "../hooks/use_has_chat_column";
 import { useIsWideScreen } from "../hooks/use_is_wide_screen";
+import { AppBar } from "./app_bar";
 import { BriefChatPanel } from "./brief_chat_panel";
 import { BriefContent } from "./brief_content";
 import { BriefHeader } from "./brief_header";
 import styles from "./brief_page.module.css";
 import statusStyles from "./brief_status.module.css";
-import { LanguageSwitcher } from "./language_switcher";
 import { NarrowBriefLayout } from "./narrow_brief_layout";
 import { WideBriefLayout } from "./wide_brief_layout";
 
@@ -63,7 +63,6 @@ const DailyBriefView = ({
 
 	const briefColumn = (
 		<main className={styles.page}>
-			<LanguageSwitcher />
 			<BriefHeader
 				date={date}
 				latestDate={latestDate}
@@ -109,21 +108,23 @@ export const BriefPage = ({
 		);
 	}
 	return (
-		<main className={styles.page}>
-			<LanguageSwitcher />
-			<div role="alert" className={statusStyles.status}>
-				<p>{t("status.invalidInputError")}</p>
-				{/* 新しいタブでも開けるよう href を持たせ、普通のクリックは画面の再読み込みなしで移動する */}
-				<a
-					href={`?date=${formatCalendarDate(today)}`}
-					onClick={(event) => {
-						event.preventDefault();
-						navigate(today);
-					}}
-				>
-					{t("brief.goToToday")}
-				</a>
-			</div>
-		</main>
+		<>
+			<AppBar />
+			<main className={styles.page}>
+				<div role="alert" className={statusStyles.status}>
+					<p>{t("status.invalidInputError")}</p>
+					{/* 新しいタブでも開けるよう href を持たせ、普通のクリックは画面の再読み込みなしで移動する */}
+					<a
+						href={`?date=${formatCalendarDate(today)}`}
+						onClick={(event) => {
+							event.preventDefault();
+							navigate(today);
+						}}
+					>
+						{t("brief.goToToday")}
+					</a>
+				</div>
+			</main>
+		</>
 	);
 };

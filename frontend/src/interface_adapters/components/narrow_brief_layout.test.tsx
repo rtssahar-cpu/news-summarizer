@@ -53,6 +53,6 @@ describe("NarrowBriefLayout", () => {
 	test("対話欄が null なら、ブリーフだけを表示する", () => {
 		renderLayout(null);
 		expect(screen.getByText("ブリーフ")).toBeDefined();
-		expect(screen.queryByRole("button")).toBeNull();
+		expect(screen.queryByRole("button", { name: "AIに質問" })).toBeNull();
 	});
 });
