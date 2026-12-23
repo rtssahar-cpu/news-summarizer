@@ -1,15 +1,17 @@
 .card {
-	padding-block: 2rem;
-	border-block-end: 1px solid var(--brief-border);
-}
+	margin-block-end: 1rem;
+	padding: clamp(1.25rem, 5vw, 2rem);
+	border-radius: 1.25rem;
+	background-color: var(--brief-surface);
 
-.card:last-child {
-	border-block-end: none;
+	/* 要点のリンクで移動したとき、カードの上に少し間を空ける */
+	scroll-margin-block-start: 1rem;
 }
 
 .title {
 	margin-block: 0 0.625rem;
 	font-size: 1.25rem;
+	letter-spacing: -0.01em;
 	line-height: 1.5;
 }
 
@@ -46,6 +48,7 @@
 .meta {
 	display: flex;
 	flex-wrap: wrap;
+	align-items: baseline;
 	gap: 0.25rem 1rem;
 	color: var(--brief-text-muted);
 	font-size: 0.9375rem;
@@ -53,9 +56,11 @@
 
 .meta a {
 	color: var(--brief-link);
+	text-decoration: none;
 	text-underline-offset: 0.2em;
 }
 
 .meta a:hover {
 	color: var(--brief-link-hover);
+	text-decoration: underline;
 }

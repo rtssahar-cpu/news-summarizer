@@ -1,6 +1,6 @@
 /* 左右は論理プロパティで書く（dir="rtl" でもそのまま中央に寄せる） */
 .page {
-	max-inline-size: 46rem;
+	max-inline-size: 48rem;
 	margin-inline: auto;
 	padding-block-end: 3rem;
 	padding-inline: 1.25rem;
