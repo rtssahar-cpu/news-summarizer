@@ -41,6 +41,8 @@
 	background-color: #5b7fb5;
 }
 
+/* 会話だけをスクロールさせるため、列の高さに揃える（余白は対話欄が付ける） */
 .chat {
-	padding: 1rem;
+	composes: theme from "./chat_theme.module.css";
+	block-size: 100%;
 }

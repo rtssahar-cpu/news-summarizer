@@ -1,10 +1,60 @@
-.heading {
-	margin-block: 0 0.5rem;
-	font-size: 1.1rem;
+/* 外枠の高さいっぱいに広げ、会話だけをスクロールさせて入力欄を下に残す */
+.panel {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	box-sizing: border-box;
+	block-size: 100%;
+	min-block-size: 0;
+	padding-block: 1rem;
 }
 
+/* 会話を始める前は、見出しと入力欄を中央に置く */
+.empty {
+	justify-content: center;
+}
+
+.heading {
+	margin-block: 0 0.75rem;
+	padding-inline: 1rem;
+	font-size: 0.95rem;
+	font-weight: 600;
+	text-align: center;
+}
+
+.empty .heading {
+	margin-block-end: 1.5rem;
+	font-family: var(--chat-serif);
+	font-size: 1.75rem;
+	font-weight: 400;
+}
+
+/* column-reverse にすると、下端を見ている間は回答が伸びても下端のまま、上に戻って読んでいる間は動かない */
+.scroll {
+	display: flex;
+	flex: 1;
+	flex-direction: column-reverse;
+	min-block-size: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+/* 会話が短いときは上から並べる（column-reverse では、余った場所が上にできるため） */
 .turns {
-	margin: 0;
-	padding: 0;
+	box-sizing: border-box;
+	inline-size: 100%;
+	max-inline-size: 44rem;
+	margin-block: 0 auto;
+	margin-inline: auto;
+	padding-block: 0 1rem;
+	padding-inline: 1rem;
 	list-style: none;
+}
+
+.composer {
+	box-sizing: border-box;
+	inline-size: 100%;
+	max-inline-size: 44rem;
+	margin-inline: auto;
+	padding-inline: 1rem;
 }

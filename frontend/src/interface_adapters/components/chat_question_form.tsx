@@ -8,6 +8,7 @@ import {
 import type { ChatQuestion } from "../hooks/brief_chat_state";
 import { useLanguage } from "../hooks/use_language";
 import { ChatOptionSelects, type ChatOptions } from "./chat_option_selects";
+import { ChatQuestionActions } from "./chat_question_actions";
 import styles from "./chat_question_form.module.css";
 
 type ChatQuestionFormProps = {
@@ -58,45 +59,39 @@ export const ChatQuestionForm = ({
 				submit();
 			}}
 		>
-			<textarea
-				className={styles.input}
-				rows={3}
-				value={text}
-				// 空のときは、案内の文（placeholder）に合わせて画面の向きのままにする
-				dir={text === "" ? undefined : detectTextDirection(text)}
-				onChange={(event) => setText(event.target.value)}
-				onKeyDown={(event) => {
-					if (isSendShortcut(event)) {
-						event.preventDefault();
-						submit();
-					}
-				}}
-				aria-label={t("chat.question")}
-				aria-invalid={isTooLong}
-				aria-describedby={isTooLong ? errorId : undefined}
-				placeholder={t("chat.questionPlaceholder")}
-			/>
+			<div className={styles.box}>
+				<textarea
+					className={styles.input}
+					rows={3}
+					value={text}
+					// 空のときは、案内の文（placeholder）に合わせて画面の向きのままにする
+					dir={text === "" ? undefined : detectTextDirection(text)}
+					onChange={(event) => setText(event.target.value)}
+					onKeyDown={(event) => {
+						if (isSendShortcut(event)) {
+							event.preventDefault();
+							submit();
+						}
+					}}
+					aria-label={t("chat.question")}
+					aria-invalid={isTooLong}
+					aria-describedby={isTooLong ? errorId : undefined}
+					placeholder={t("chat.questionPlaceholder")}
+				/>
+				<div className={styles.footer}>
+					<ChatOptionSelects options={options} onChange={setOptions} />
+					<ChatQuestionActions
+						isAnswering={isAnswering}
+						canSend={canSend}
+						onStop={onStop}
+					/>
+				</div>
+			</div>
 			{isTooLong && (
 				<p id={errorId} className={styles.error}>
 					{t("chat.questionTooLong", { max: MAX_QUESTION_LENGTH, length })}
 				</p>
 			)}
-			<ChatOptionSelects options={options} onChange={setOptions} />
-			{/* 「送信」を「停止」に置き換えると、ダブルクリックで送信直後に止まるため、並べて出す */}
-			<div className={styles.actions}>
-				{isAnswering && (
-					<button type="button" onClick={onStop}>
-						{t("chat.stop")}
-					</button>
-				)}
-				<button
-					type="submit"
-					disabled={!canSend}
-					title={t("chat.sendShortcut")}
-				>
-					{t("chat.send")}
-				</button>
-			</div>
 		</form>
 	);
 };
