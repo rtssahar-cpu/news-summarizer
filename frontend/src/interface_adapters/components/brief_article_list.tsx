@@ -12,10 +12,13 @@ const ArticleCards = ({
 	articles,
 }: {
 	readonly articles: readonly SummarizedArticle[];
-}) =>
-	articles.map((article) => (
-		<ArticleCard key={article.articleId} article={article} />
-	));
+}) => (
+	<div className={styles.articles}>
+		{articles.map((article) => (
+			<ArticleCard key={article.articleId} article={article} />
+		))}
+	</div>
+);
 
 /**
  * その日の記事の一覧。分類ありの記事を並べ、分類なしの記事は「その他（n件）」として折りたたむ。

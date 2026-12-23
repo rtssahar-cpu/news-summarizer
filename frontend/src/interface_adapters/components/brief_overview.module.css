@@ -1,18 +1,21 @@
 .overview {
-	margin-block: 1rem;
-	padding: 1rem;
-	border-radius: 0.5rem;
-	background-color: #f3f6fb;
+	margin-block-end: 1rem;
+	padding: 1.25rem clamp(1rem, 4vw, 1.5rem);
+	border-radius: 1rem;
+	background-color: var(--brief-surface);
 }
 
 .heading {
 	margin-block: 0 0.5rem;
-	font-size: 1.1rem;
+	color: var(--brief-link);
+	font-size: 1.375rem;
+	font-weight: 400;
 }
 
 .conclusion {
 	margin: 0;
-	font-weight: bold;
+	font-size: 1.125rem;
+	font-weight: 500;
 	line-height: 1.6;
 }
 
@@ -24,26 +27,41 @@
 
 .item {
 	margin-block-start: 1rem;
+	padding-block-start: 1rem;
+	border-block-start: 1px solid var(--brief-border);
 }
 
 .headline {
 	margin: 0;
 	font-size: 1rem;
+	font-weight: 500;
+	line-height: 1.5;
 }
 
 .detail {
-	margin-block: 0.25rem;
-	line-height: 1.6;
+	margin-block: 0.25rem 0.5rem;
+	color: var(--brief-text-body);
+	font-size: 0.9375rem;
+	line-height: 1.7;
 }
 
 .links {
 	margin: 0;
-	padding-inline-start: 1.25rem;
-	font-size: 0.85rem;
-	line-height: 1.6;
+	padding: 0;
+	font-size: 0.875rem;
+	line-height: 1.7;
+	list-style: none;
 }
 
-/* 「戻る」でリンクに戻したとき、上にある見出しと詳細も見えるようにする */
 .links a {
+	color: var(--brief-link);
+	text-decoration: none;
+
+	/* 「戻る」でリンクに戻したとき、上にある見出しと詳細も見えるようにする */
 	scroll-margin-block-start: 10rem;
+}
+
+.links a:hover {
+	color: var(--brief-link-hover);
+	text-decoration: underline;
 }

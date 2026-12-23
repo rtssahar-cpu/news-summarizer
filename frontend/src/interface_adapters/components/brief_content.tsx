@@ -8,6 +8,7 @@ import {
 import type { DailyBriefState } from "../hooks/use_daily_brief";
 import { BriefArticleList } from "./brief_article_list";
 import { BriefOverview } from "./brief_overview";
+import styles from "./brief_status.module.css";
 import { SignInAgainNotice } from "./sign_in_again_notice";
 
 type BriefContentProps = {
@@ -41,13 +42,21 @@ export const BriefContent = ({ state, onReload }: BriefContentProps) => {
 
 	switch (state.status) {
 		case "loading":
-			return <p role="status">{t("status.loading")}</p>;
+			return (
+				<p role="status" className={styles.status}>
+					{t("status.loading")}
+				</p>
+			);
 		case "error":
 			if (state.error instanceof SignInRequiredError) {
-				return <SignInAgainNotice />;
+				return (
+					<div className={styles.status}>
+						<SignInAgainNotice />
+					</div>
+				);
 			}
 			return (
-				<div role="alert">
+				<div role="alert" className={styles.status}>
 					<p>{t(toErrorMessageKey(state.error))}</p>
 					{state.error instanceof ExternalServiceError && (
 						<button type="button" onClick={onReload}>

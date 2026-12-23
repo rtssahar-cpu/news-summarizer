@@ -10,6 +10,7 @@ import { createI18n } from "./interface_adapters/i18n/create_i18n";
 import { readPreferredLanguage } from "./interface_adapters/i18n/language_preference";
 import { createAskBriefQuestion } from "./use_cases/ask_brief_question";
 import { createLoadDailyBrief } from "./use_cases/daily_brief";
+import "./theme.css";
 
 // 本番では画面と同じURLから配信される。ローカルでは Vite の proxy（vite.config.ts）が転送する
 const API_BASE_URL = "/api";
