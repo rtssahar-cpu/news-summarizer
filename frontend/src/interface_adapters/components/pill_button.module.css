@@ -1,4 +1,4 @@
-/* ブリーフ側の丸いボタン。主な操作は filled、それ以外は outlined を使う */
+/* ブリーフ側の丸いボタン。色は outlined か、これを composes する側で付ける */
 .button {
 	flex-shrink: 0;
 	box-sizing: border-box;
@@ -17,16 +17,6 @@
 .button:focus-visible {
 	outline: 2px solid var(--brief-primary);
 	outline-offset: 2px;
-}
-
-.filled {
-	composes: button;
-	background-color: var(--brief-primary);
-	color: #ffffff;
-}
-
-.filled:hover {
-	background-color: var(--brief-primary-hover);
 }
 
 .outlined {

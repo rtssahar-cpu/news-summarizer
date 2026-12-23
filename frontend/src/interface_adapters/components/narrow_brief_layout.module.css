@@ -5,7 +5,11 @@
 
 /* env() は、iPhoneの画面下の操作バーを避けるため */
 .openButton {
-	composes: filled from "./pill_button.module.css";
+	composes: ask from "./ask_button.module.css";
+}
+
+/* composes の元の大きさの指定に勝つよう、button を付ける */
+button.openButton {
 	position: fixed;
 	inset-block-end: calc(1rem + env(safe-area-inset-bottom));
 	inset-inline-end: 1rem;
