@@ -29,13 +29,50 @@
 	margin-block-start: 1rem;
 }
 
+/* 横長の丸いボタンに見せる。開閉の印は、ブラウザの三角の代わりに山形の線で出す */
 .uncategorizedSummary {
-	padding: 0.5rem 0.25rem;
-	color: var(--brief-text-muted);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.625rem;
+	min-block-size: 2.5rem;
+	border-radius: 999px;
+	background-color: var(--brief-tonal);
+	color: var(--brief-text-body);
+	font-size: 0.875rem;
 	font-weight: 500;
+	list-style: none;
 	cursor: pointer;
 }
 
+.uncategorizedSummary::-webkit-details-marker {
+	display: none;
+}
+
+.uncategorizedSummary::after {
+	inline-size: 0.4375rem;
+	block-size: 0.4375rem;
+	border-right: 2px solid;
+	border-bottom: 2px solid;
+	rotate: 45deg;
+	translate: 0 -0.125rem;
+	content: "";
+}
+
 .uncategorizedSummary:hover {
-	color: var(--brief-text);
+	background-color: var(--brief-tonal-hover);
+}
+
+.uncategorizedSummary:focus-visible {
+	outline: 2px solid var(--brief-primary);
+	outline-offset: 2px;
+}
+
+.uncategorized[open] > .uncategorizedSummary {
+	margin-block-end: 1rem;
+}
+
+.uncategorized[open] > .uncategorizedSummary::after {
+	rotate: 225deg;
+	translate: 0 0.125rem;
 }

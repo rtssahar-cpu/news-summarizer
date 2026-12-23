@@ -9,6 +9,7 @@ import {
 import { safeLocalStorage } from "../hooks/safe_local_storage";
 import { useIsChatPanelOpen } from "../hooks/use_is_chat_panel_open";
 import { AppBar } from "./app_bar";
+import buttonStyles from "./pill_button.module.css";
 import styles from "./wide_brief_layout.module.css";
 
 type WideBriefLayoutProps = {
@@ -44,6 +45,7 @@ export const WideBriefLayout = ({
 				{hasChatColumn && (
 					<button
 						type="button"
+						className={isOpen ? buttonStyles.outlined : buttonStyles.filled}
 						aria-expanded={isOpen}
 						aria-controls={chatColumnId}
 						onClick={() => setIsOpen(!isOpen)}

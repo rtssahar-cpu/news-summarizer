@@ -7,6 +7,7 @@ import {
 } from "../../entities/calendar_date";
 import { formatBriefDate } from "../i18n/format_calendar_date";
 import styles from "./brief_header.module.css";
+import buttonStyles from "./pill_button.module.css";
 
 type BriefHeaderProps = {
 	/** 表示中のブリーフの日付 */
@@ -28,19 +29,26 @@ export const BriefHeader = ({
 
 	return (
 		<header className={styles.header}>
-			<button type="button" onClick={() => onNavigate(previousDay(date))}>
-				{t("brief.previousDay")}
-			</button>
 			<h1 className={styles.heading}>
 				{t("brief.heading", { date: formatBriefDate(date, i18n.language) })}
 			</h1>
-			<button
-				type="button"
-				disabled={!canGoNext}
-				onClick={() => onNavigate(nextDay(date))}
-			>
-				{t("brief.nextDay")}
-			</button>
+			<div className={styles.navigation}>
+				<button
+					type="button"
+					className={buttonStyles.outlined}
+					onClick={() => onNavigate(previousDay(date))}
+				>
+					{t("brief.previousDay")}
+				</button>
+				<button
+					type="button"
+					className={buttonStyles.outlined}
+					disabled={!canGoNext}
+					onClick={() => onNavigate(nextDay(date))}
+				>
+					{t("brief.nextDay")}
+				</button>
+			</div>
 		</header>
 	);
 };
