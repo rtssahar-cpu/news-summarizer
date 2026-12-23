@@ -5,14 +5,11 @@ import { translateCategory, translateSource } from "../i18n/display_names";
 import { formatPublishedAt } from "../i18n/format_published_at";
 import { toArticleElementId } from "./article_anchor";
 import styles from "./article_card.module.css";
+import { ArticleSummary } from "./article_summary";
 
 type ArticleCardProps = {
 	readonly article: SummarizedArticle;
 };
-
-/** 要約は「概要: …」「時期・今後の予定: …」のように、項目ごとに改行されて届く */
-const toSummaryLines = (summaryText: string): readonly string[] =>
-	summaryText.split("\n").filter((line) => line.trim() !== "");
 
 /**
  * 記事1件（タイトル・分類・要約・ソースと公開日時・元記事へのリンク）。
@@ -36,13 +33,10 @@ export const ArticleCard = ({ article }: ArticleCardProps) => {
 					))}
 				</ul>
 			)}
-			<div className={styles.summary}>
-				{toSummaryLines(summaryText).map((line) => (
-					<p key={line} {...textAttributes}>
-						{line}
-					</p>
-				))}
-			</div>
+			<ArticleSummary
+				summaryText={summaryText}
+				textAttributes={textAttributes}
+			/>
 			<footer className={styles.meta}>
 				<span>{translateSource(t, article.source)}</span>
 				<time dateTime={article.publishedAt.toISOString()}>

@@ -36,30 +36,23 @@ describe("ArticleCard", () => {
 		renderCard(ARTICLE);
 
 		expect(screen.getByRole("heading", { name: ARTICLE.title })).toBeDefined();
-		expect(screen.getByText(ARTICLE.summaryText)).toBeDefined();
+		expect(screen.getByText("配備の予定を公表した。")).toBeDefined();
 		expect(screen.getByText("防衛省")).toBeDefined();
 	});
 
-	test("改行で区切られた要約は、項目ごとに分けて表示する", () => {
-		renderCard({ ...ARTICLE, summaryText: "概要: 公表した。\n\n時期: 未定" });
-
-		expect(screen.getByText("概要: 公表した。").tagName).toBe("P");
-		expect(screen.getByText("時期: 未定").tagName).toBe("P");
-	});
-
 	test.each([
-		["ja", "ltr", ARTICLE],
-		["en", "ltr", ARTICLE.translations.en],
-		["he", "rtl", ARTICLE.translations.he],
+		["ja", "ltr", ARTICLE.title, "配備の予定を公表した。"],
+		["en", "ltr", "Deployment plan", "Planned."],
+		["he", "rtl", "טילים", "תוכנית."],
 	] as const)(
 		"画面の言語が %s なら、タイトルと要約をその言語・向き（%s）で表示する",
-		(language, direction, expected) => {
+		(language, direction, title, summaryContent) => {
 			renderCard(ARTICLE, language);
 
-			for (const text of [expected?.title, expected?.summaryText]) {
-				const element = screen.getByText(String(text));
-				expect(element.lang).toBe(language);
-				expect(element.dir).toBe(direction);
+			for (const text of [title, summaryContent]) {
+				const element = screen.getByText(text).closest<HTMLElement>("[lang]");
+				expect(element?.lang).toBe(language);
+				expect(element?.dir).toBe(direction);
 			}
 		},
 	);
@@ -67,10 +60,10 @@ describe("ArticleCard", () => {
 	test("訳がない記事は、ヘブライ語の画面でも日本語・左から右の文として表示する", () => {
 		renderCard({ ...ARTICLE, translations: {} }, "he");
 
-		for (const text of [ARTICLE.title, ARTICLE.summaryText]) {
-			const element = screen.getByText(text);
-			expect(element.lang).toBe("ja");
-			expect(element.dir).toBe("ltr");
+		for (const text of [ARTICLE.title, "配備の予定を公表した。"]) {
+			const element = screen.getByText(text).closest<HTMLElement>("[lang]");
+			expect(element?.lang).toBe("ja");
+			expect(element?.dir).toBe("ltr");
 		}
 	});
 
