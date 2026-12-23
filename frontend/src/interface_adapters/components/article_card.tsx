@@ -5,7 +5,6 @@ import { translateCategory, translateSource } from "../i18n/display_names";
 import { formatPublishedAt } from "../i18n/format_published_at";
 import { toArticleElementId } from "./article_anchor";
 import styles from "./article_card.module.css";
-import { ArticleSummary } from "./article_summary";
 
 type ArticleCardProps = {
 	readonly article: SummarizedArticle;
@@ -33,10 +32,9 @@ export const ArticleCard = ({ article }: ArticleCardProps) => {
 					))}
 				</ul>
 			)}
-			<ArticleSummary
-				summaryText={summaryText}
-				textAttributes={textAttributes}
-			/>
+			<p className={styles.summary} {...textAttributes}>
+				{summaryText}
+			</p>
 			<footer className={styles.meta}>
 				<span>{translateSource(t, article.source)}</span>
 				<time dateTime={article.publishedAt.toISOString()}>

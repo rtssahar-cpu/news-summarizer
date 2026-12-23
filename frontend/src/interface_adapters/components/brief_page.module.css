@@ -2,7 +2,5 @@
 .page {
 	max-inline-size: 48rem;
 	margin-inline: auto;
-	padding-block-end: 3rem;
-	padding-inline: 1.25rem;
-	overflow-wrap: break-word;
+	padding-inline: 1rem;
 }
