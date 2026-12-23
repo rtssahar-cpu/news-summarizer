@@ -5,15 +5,14 @@
 	justify-content: space-between;
 	gap: 1rem;
 	padding-block: 1.25rem;
-	border-block-end: 1px solid var(--theme-border);
+	border-block-end: 1px solid var(--brief-border);
 }
 
 /* 折り返すときは、語の途中ではなく日付と「防衛ブリーフ」の間で折り返す */
 .heading {
 	margin: 0;
-	font-family: var(--theme-serif);
-	font-size: clamp(1.25rem, 5vw, 1.75rem);
-	font-weight: 400;
+	font-size: clamp(1.25rem, 5vw, 1.625rem);
+	font-weight: 700;
 	line-height: 1.4;
 	text-align: center;
 	word-break: keep-all;

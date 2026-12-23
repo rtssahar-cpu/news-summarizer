@@ -1,0 +1,20 @@
+/* 対話欄の色と文字。対話欄の外枠（wide / narrow のレイアウト）で composes し、中の部品は変数だけを使う */
+.theme {
+	--chat-background: #faf9f5;
+	--chat-surface: #ffffff;
+	--chat-bubble: #f0eee6;
+	--chat-border: #dedcd1;
+	--chat-border-strong: #b8b5a9;
+	--chat-text: #1f1e1d;
+	--chat-text-muted: #6b6963;
+	--chat-accent: #b85535;
+	--chat-accent-hover: #9d4529;
+	--chat-error: #b00020;
+	--chat-serif:
+		ui-serif, Georgia, "Hiragino Mincho ProN", "Noto Serif JP", serif;
+
+	background-color: var(--chat-background);
+	color: var(--chat-text);
+	font-family:
+		system-ui, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif;
+}
