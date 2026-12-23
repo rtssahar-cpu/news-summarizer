@@ -9,6 +9,7 @@ import { useBriefChat } from "../hooks/use_brief_chat";
 import { useBriefDateFromUrl } from "../hooks/use_brief_date_from_url";
 import { type DailyBriefState, useDailyBrief } from "../hooks/use_daily_brief";
 import { useDocumentLanguage } from "../hooks/use_document_language";
+import { useHasChatColumn } from "../hooks/use_has_chat_column";
 import { useIsWideScreen } from "../hooks/use_is_wide_screen";
 import { BriefChatPanel } from "./brief_chat_panel";
 import { BriefContent } from "./brief_content";
@@ -55,6 +56,9 @@ const DailyBriefView = ({
 	const { state, reload } = useDailyBrief(loadDailyBrief, date);
 	const chat = useBriefChat(askBriefQuestion, date);
 	const isWideScreen = useIsWideScreen();
+	const hasChatColumn = useHasChatColumn(
+		state.status === "loading" ? null : hasArticles(state),
+	);
 
 	const briefColumn = (
 		<main className={styles.page}>
@@ -75,7 +79,7 @@ const DailyBriefView = ({
 		<WideBriefLayout
 			brief={briefColumn}
 			chat={chatPanel}
-			hasChatColumn={state.status === "loading" || chatPanel !== null}
+			hasChatColumn={hasChatColumn}
 		/>
 	) : (
 		<NarrowBriefLayout brief={briefColumn} chat={chatPanel} />
