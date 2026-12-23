@@ -1,19 +1,23 @@
 .overview {
-	margin-block: 1rem;
-	padding: 1rem;
-	border-radius: 0.5rem;
-	background-color: #f3f6fb;
+	margin-block: 1.5rem 1rem;
+	padding: 1.5rem;
+	border: 1px solid var(--theme-border);
+	border-radius: 1rem;
+	background-color: var(--theme-surface);
 }
 
 .heading {
 	margin-block: 0 0.5rem;
-	font-size: 1.1rem;
+	color: var(--theme-text-muted);
+	font-size: 0.85rem;
+	font-weight: 600;
 }
 
 .conclusion {
 	margin: 0;
-	font-weight: bold;
-	line-height: 1.6;
+	font-size: 1.1rem;
+	font-weight: 600;
+	line-height: 1.75;
 }
 
 .items {
@@ -23,27 +27,38 @@
 }
 
 .item {
-	margin-block-start: 1rem;
+	margin-block-start: 1.25rem;
+	padding-block-start: 1.25rem;
+	border-block-start: 1px solid var(--theme-border);
 }
 
 .headline {
 	margin: 0;
 	font-size: 1rem;
+	line-height: 1.6;
 }
 
 .detail {
-	margin-block: 0.25rem;
-	line-height: 1.6;
+	margin-block: 0.25rem 0.5rem;
+	line-height: 1.75;
 }
 
 .links {
 	margin: 0;
 	padding-inline-start: 1.25rem;
+	color: var(--theme-text-muted);
 	font-size: 0.85rem;
-	line-height: 1.6;
+	line-height: 1.75;
 }
 
-/* 「戻る」でリンクに戻したとき、上にある見出しと詳細も見えるようにする */
 .links a {
+	color: var(--theme-accent);
+	text-underline-offset: 0.2em;
+
+	/* 「戻る」でリンクに戻したとき、上にある見出しと詳細も見えるようにする */
 	scroll-margin-block-start: 10rem;
+}
+
+.links a:hover {
+	color: var(--theme-accent-hover);
 }
