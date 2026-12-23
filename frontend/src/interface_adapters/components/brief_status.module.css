@@ -11,7 +11,3 @@
 	color: var(--brief-link);
 	text-underline-offset: 0.2em;
 }
-
-.status a:hover {
-	color: var(--brief-link-hover);
-}

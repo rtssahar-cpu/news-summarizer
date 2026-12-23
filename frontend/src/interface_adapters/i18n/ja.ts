@@ -10,6 +10,7 @@ export const ja = {
 		pageTitle: "防衛ブリーフ",
 		previousDay: "前日",
 		nextDay: "翌日",
+		articles: "記事",
 		noArticles: "この日の記事はありません",
 		noCategorizedArticles: "分類に当てはまる記事はありません",
 		uncategorized: "その他（{{count}}件）",

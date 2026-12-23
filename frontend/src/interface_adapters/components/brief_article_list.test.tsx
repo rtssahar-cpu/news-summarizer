@@ -40,7 +40,9 @@ const renderList = (articles: readonly SummarizedArticle[]) =>
 	);
 
 const articleTitles = () =>
-	screen.getAllByRole("heading").map((heading) => heading.textContent);
+	screen
+		.getAllByRole("heading", { level: 3 })
+		.map((heading) => heading.textContent);
 
 describe("BriefArticleList", () => {
 	test("記事が1件もない日は、記事がないことだけを表示する", () => {
@@ -53,6 +55,7 @@ describe("BriefArticleList", () => {
 	test("分類ありの記事だけの日は、記事を並べ、その他を出さない", () => {
 		renderList([CATEGORIZED]);
 
+		expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("記事");
 		expect(articleTitles()).toEqual(["記事1"]);
 		expect(screen.queryByText(/その他/)).toBeNull();
 	});
