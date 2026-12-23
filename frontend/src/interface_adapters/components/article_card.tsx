@@ -10,8 +10,12 @@ type ArticleCardProps = {
 	readonly article: SummarizedArticle;
 };
 
+/** 要約は「概要: …」「時期・今後の予定: …」のように、項目ごとに改行されて届く */
+const toSummaryLines = (summaryText: string): readonly string[] =>
+	summaryText.split("\n").filter((line) => line.trim() !== "");
+
 /**
- * 記事1件（タイトル・分類・要約・ソースと公開日時・元記事へのリンク）。
+ * 記事1件（ソース・タイトル・分類・要約・公開日時・元記事へのリンク）。
  * タイトルと要約は画面の言語の訳で、訳がなければ日本語で表示する
  */
 export const ArticleCard = ({ article }: ArticleCardProps) => {
@@ -20,6 +24,7 @@ export const ArticleCard = ({ article }: ArticleCardProps) => {
 
 	return (
 		<article id={toArticleElementId(article.articleId)} className={styles.card}>
+			<p className={styles.source}>{translateSource(t, article.source)}</p>
 			<h2 className={styles.title} {...textAttributes}>
 				{title}
 			</h2>
@@ -32,11 +37,14 @@ export const ArticleCard = ({ article }: ArticleCardProps) => {
 					))}
 				</ul>
 			)}
-			<p className={styles.summary} {...textAttributes}>
-				{summaryText}
-			</p>
+			<div className={styles.summary}>
+				{toSummaryLines(summaryText).map((line) => (
+					<p key={line} {...textAttributes}>
+						{line}
+					</p>
+				))}
+			</div>
 			<footer className={styles.meta}>
-				<span>{translateSource(t, article.source)}</span>
 				<time dateTime={article.publishedAt.toISOString()}>
 					{formatPublishedAt(article.publishedAt, i18n.language)}
 				</time>

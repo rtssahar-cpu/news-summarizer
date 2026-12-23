@@ -40,6 +40,13 @@ describe("ArticleCard", () => {
 		expect(screen.getByText("防衛省")).toBeDefined();
 	});
 
+	test("改行で区切られた要約は、項目ごとに分けて表示する", () => {
+		renderCard({ ...ARTICLE, summaryText: "概要: 公表した。\n\n時期: 未定" });
+
+		expect(screen.getByText("概要: 公表した。").tagName).toBe("P");
+		expect(screen.getByText("時期: 未定").tagName).toBe("P");
+	});
+
 	test.each([
 		["ja", "ltr", ARTICLE],
 		["en", "ltr", ARTICLE.translations.en],
