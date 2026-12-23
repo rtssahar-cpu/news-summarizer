@@ -93,7 +93,7 @@ AIと翻訳ツールの質を比べるため、Azure Translatorを使えるよ�
 
 方針と全体の順番は `docs/PROJECT_PLAN.md` の「限定公開の方針」参照（2026-12-21にユーザーと合意）。
 
-1. 🔄 Container Appの組み込みの認証機能を有効にする（E-4）
+1. ✅ Container Appの組み込みの認証機能を有効にする（E-4）
    - ✅ コード（2026-12-22。`auth.tf`。`plan` は認証の設定の追加1件とAppの変更1件で、削除なし）
      - IDプロバイダーはMicrosoft Entra ID。発行者（issuer）は自分のテナントのURLに固定し、他のテナントのログインを受け付けない
      - 未ログインはEntra IDのログイン画面へ転送する。`/health` だけは対象から外す（`excludedPaths`。外さないと、デプロイ後の確認が失敗する）
@@ -103,7 +103,8 @@ AIと翻訳ツールの質を比べるため、Azure Translatorを使えるよ�
      - 許可するメールアドレスの一覧は、Appのシークレット `allowed-emails` に入れ、環境変数 `ALLOWED_EMAILS` から参照する。
        **環境変数に直接書かない**（`deploy-backend.yml` の `az containerapp update` が環境変数の値を出力し、公開リポジトリの
        Actionsのログに載るため。シークレットは名前しか出ない）。`ACCESS_CONTROL` は設定しない（ローカル専用）
-   - ⬜ `terraform apply`（ユーザーが実行）。下記の「初回の適用」の順番で行う
+   - ✅ `terraform apply`（2026-12-22にユーザーが、下記の「初回の適用」の順番で実行。apply後の `plan` は差分0件）
+     - ログインには「アプリの登録」の「認証」で「IDトークン」を有効にしておく必要がある（`code id_token` の方式を使うため）
 2. ⬜ Container Appに `ANTHROPIC_API_KEY` を渡す（E-6。Jobと同じ変数 `anthropic_api_key` を使う）
 
 ### 初回の適用
