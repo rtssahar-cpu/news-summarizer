@@ -4,7 +4,7 @@
 	flex-wrap: wrap;
 	gap: 0.25rem 0.5rem;
 	min-inline-size: 0;
-	color: var(--theme-text-muted);
+	color: var(--chat-text-muted);
 	font-size: 0.8rem;
 }
 
@@ -17,11 +17,11 @@
 }
 
 .option:hover {
-	background-color: var(--theme-bubble);
+	background-color: var(--chat-bubble);
 }
 
 .option:focus-within {
-	outline: 2px solid var(--theme-border-strong);
+	outline: 2px solid var(--chat-border-strong);
 }
 
 /* 文字が16px未満だと、iPhoneでは選び始めたときに画面が拡大される */
@@ -32,7 +32,7 @@
 	border: none;
 	outline: none;
 	background-color: transparent;
-	color: var(--theme-text);
+	color: var(--chat-text);
 	font: inherit;
 	font-size: 1rem;
 	cursor: pointer;

@@ -10,7 +10,7 @@
 	margin-inline: auto 0;
 	padding: 0.625rem 1rem;
 	border-radius: 1rem;
-	background-color: var(--theme-bubble);
+	background-color: var(--chat-bubble);
 	line-height: 1.6;
 	overflow-wrap: anywhere;
 	white-space: pre-wrap;
@@ -25,7 +25,7 @@
 	display: flex;
 	align-items: center;
 	gap: 0.5rem;
-	color: var(--theme-text-muted);
+	color: var(--chat-text-muted);
 	font-size: 0.85rem;
 }
 
@@ -33,7 +33,7 @@
 	inline-size: 0.625rem;
 	block-size: 0.625rem;
 	border-radius: 50%;
-	background-color: var(--theme-accent);
+	background-color: var(--chat-accent);
 	animation: pulse 1.2s ease-in-out infinite;
 	content: "";
 }
@@ -52,16 +52,16 @@
 }
 
 .stopped {
-	color: var(--theme-text-muted);
+	color: var(--chat-text-muted);
 	font-size: 0.85rem;
 }
 
 /* 「再送」「ログインし直す」 */
 .turn button {
 	padding: 0.375rem 0.875rem;
-	border: 1px solid var(--theme-border);
+	border: 1px solid var(--chat-border);
 	border-radius: 0.5rem;
-	background-color: var(--theme-surface);
+	background-color: var(--chat-surface);
 	color: inherit;
 	font: inherit;
 	font-size: 0.85rem;
@@ -69,5 +69,5 @@
 }
 
 .turn button:hover {
-	background-color: var(--theme-bubble);
+	background-color: var(--chat-bubble);
 }

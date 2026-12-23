@@ -2,16 +2,16 @@
 .status {
 	margin: 0;
 	padding-block: 3rem;
-	color: var(--theme-text-muted);
+	color: var(--brief-text-muted);
 	line-height: 1.75;
 	text-align: center;
 }
 
 .status a {
-	color: var(--theme-accent);
+	color: var(--brief-link);
 	text-underline-offset: 0.2em;
 }
 
 .status a:hover {
-	color: var(--theme-accent-hover);
+	color: var(--brief-link-hover);
 }

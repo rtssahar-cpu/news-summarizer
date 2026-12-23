@@ -24,7 +24,7 @@
 
 .empty .heading {
 	margin-block-end: 1.5rem;
-	font-family: var(--theme-serif);
+	font-family: var(--chat-serif);
 	font-size: 1.75rem;
 	font-weight: 400;
 }

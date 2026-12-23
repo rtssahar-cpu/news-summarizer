@@ -1,6 +1,6 @@
 .card {
-	padding-block: 1.5rem;
-	border-block-end: 1px solid var(--theme-border);
+	padding-block: 2rem;
+	border-block-end: 1px solid var(--brief-border);
 }
 
 .card:last-child {
@@ -9,8 +9,8 @@
 
 .title {
 	margin-block: 0 0.625rem;
-	font-size: 1.1rem;
-	line-height: 1.6;
+	font-size: 1.25rem;
+	line-height: 1.5;
 }
 
 /* 分類は横に並べ、収まらなければ折り返す */
@@ -26,30 +26,36 @@
 .category {
 	padding: 0.125rem 0.625rem;
 	border-radius: 999px;
-	background-color: var(--theme-bubble);
-	color: var(--theme-text-muted);
-	font-size: 0.8rem;
+	background-color: var(--brief-label);
+	font-size: 0.875rem;
 	line-height: 1.5;
 }
 
+/* 要約は「概要」「関係する企業・組織」などの項目ごとに間を空ける */
 .summary {
-	margin-block: 0.75rem;
-	line-height: 1.75;
+	display: grid;
+	gap: 0.625rem;
+	margin-block: 1rem;
+	line-height: 1.8;
+}
+
+.summary p {
+	margin: 0;
 }
 
 .meta {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.25rem 1rem;
-	color: var(--theme-text-muted);
-	font-size: 0.85rem;
+	color: var(--brief-text-muted);
+	font-size: 0.9375rem;
 }
 
 .meta a {
-	color: var(--theme-accent);
+	color: var(--brief-link);
 	text-underline-offset: 0.2em;
 }
 
 .meta a:hover {
-	color: var(--theme-accent-hover);
+	color: var(--brief-link-hover);
 }

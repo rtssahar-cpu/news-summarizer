@@ -10,7 +10,7 @@
 	display: flex;
 	justify-content: flex-end;
 	padding: 0.5rem 1rem;
-	border-block-end: 1px solid var(--theme-border);
+	border-block-end: 1px solid var(--brief-border);
 }
 
 /* 高さはライブラリが 100% にするため、ボタンの分だけ縮める */
@@ -33,15 +33,16 @@
 
 .separator {
 	inline-size: 0.375rem;
-	background-color: var(--theme-border);
+	background-color: var(--brief-border);
 }
 
 .separator:hover,
 .separator:focus-visible {
-	background-color: var(--theme-border-strong);
+	background-color: var(--brief-border-strong);
 }
 
 /* 会話だけをスクロールさせるため、列の高さに揃える（余白は対話欄が付ける） */
 .chat {
+	composes: theme from "./chat_theme.module.css";
 	block-size: 100%;
 }
