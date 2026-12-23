@@ -1,0 +1,17 @@
+/* 記事の代わりに出す案内（読み込み中・エラー・不正な日付）。中のボタンの見た目は変えない */
+.status {
+	margin: 0;
+	padding-block: 3rem;
+	color: var(--theme-text-muted);
+	line-height: 1.75;
+	text-align: center;
+}
+
+.status a {
+	color: var(--theme-accent);
+	text-underline-offset: 0.2em;
+}
+
+.status a:hover {
+	color: var(--theme-accent-hover);
+}
