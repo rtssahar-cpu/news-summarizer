@@ -38,7 +38,11 @@ const AnswerProgressNote = ({ turn, onRetry }: ChatTurnItemProps) => {
 
 	switch (progress.status) {
 		case "answering":
-			return <p role="status">{t("chat.answering")}</p>;
+			return (
+				<p role="status" className={styles.answering}>
+					{t("chat.answering")}
+				</p>
+			);
 		case "completed":
 			return null;
 		case "stopped":

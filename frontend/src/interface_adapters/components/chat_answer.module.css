@@ -1,7 +1,54 @@
 /* 長いURLなどでも、対話欄からはみ出さずに折り返す */
 .answer {
-	line-height: 1.6;
+	line-height: 1.75;
 	overflow-wrap: anywhere;
+}
+
+.answer > :first-child {
+	margin-block-start: 0;
+}
+
+.answer :is(h1, h2, h3, h4) {
+	margin-block: 1.25rem 0.5rem;
+	font-size: 1.05rem;
+	line-height: 1.5;
+}
+
+.answer :is(ul, ol) {
+	padding-inline-start: 1.5rem;
+}
+
+.answer li {
+	margin-block: 0.25rem;
+}
+
+.answer a {
+	color: var(--chat-accent);
+}
+
+.answer blockquote {
+	margin-inline: 0;
+	padding-inline-start: 1rem;
+	border-inline-start: 3px solid var(--chat-border);
+	color: var(--chat-text-muted);
+}
+
+.answer code {
+	padding: 0.125rem 0.25rem;
+	border-radius: 0.25rem;
+	background-color: var(--chat-bubble);
+	font-size: 0.9em;
+}
+
+.answer pre {
+	padding: 0.75rem;
+	border-radius: 0.5rem;
+	background-color: var(--chat-bubble);
+	overflow-x: auto;
+}
+
+.answer pre code {
+	padding: 0;
 }
 
 .tableScroll {
@@ -10,10 +57,12 @@
 
 .tableScroll table {
 	border-collapse: collapse;
+	font-size: 0.9rem;
 	overflow-wrap: normal;
 }
 
 .tableScroll :is(th, td) {
-	padding: 0.25rem 0.5rem;
-	border: 1px solid #d0d0d0;
+	padding: 0.5rem 0.75rem;
+	border-block-end: 1px solid var(--chat-border);
+	text-align: start;
 }
