@@ -1,6 +1,7 @@
 import { Component, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useHasUnhandledRejection } from "../hooks/use_has_unhandled_rejection";
+import styles from "./brief_status.module.css";
 
 type AppErrorBoundaryProps = {
 	readonly children: ReactNode;
@@ -31,7 +32,11 @@ class AppErrorBoundary extends Component<
 
 const UnexpectedErrorMessage = () => {
 	const { t } = useTranslation();
-	return <p role="alert">{t("status.unexpectedError")}</p>;
+	return (
+		<p role="alert" className={styles.status}>
+			{t("status.unexpectedError")}
+		</p>
+	);
 };
 
 /**
